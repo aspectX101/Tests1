@@ -48,6 +48,17 @@ html.winter body .switch input:checked + span { background: linear-gradient(180d
 html.winter body .switch input:checked + span::after { background: #0a1428 !important; }
 html.winter body .nav-item.active::before { background: linear-gradient(180deg, #ffffff, #9fc6ff) !important; box-shadow: 0 0 10px rgba(150, 200, 255, .6); }
 
+.ws-snow.fx { z-index: 41; }
+#winter-scene .ws-window { animation: ws-window 3.2s ease-in-out infinite; filter: drop-shadow(0 0 6px #ffb44a); }
+#winter-scene .ws-smoke { opacity: 0; animation: ws-smoke 4.4s ease-out infinite; }
+#winter-scene .ws-scarf { animation: ws-scarf 2.6s ease-in-out infinite; }
+.ws-sleigh { position: fixed; left: 0; z-index: 35; width: 230px; height: 40px; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 3px rgba(255, 230, 170, .9)) drop-shadow(0 0 12px rgba(255, 209, 102, .45)); }
+.ws-sleigh svg { width: 230px; height: 40px; display: block; }
+.ws-sleigh.fly { animation: ws-fly 11s linear forwards; }
+@keyframes ws-fly { 0% { opacity: 0; transform: translate(-260px, 30px); } 6% { opacity: .95; } 50% { transform: translate(50vw, -10px); } 94% { opacity: .95; } 100% { opacity: 0; transform: translate(calc(100vw + 40px), 20px); } }
+@keyframes ws-window { 0%, 100% { opacity: 1; } 40% { opacity: .82; } 60% { opacity: .95; } }
+@keyframes ws-smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .5; } 100% { opacity: 0; transform: translate(14px, -46px) scale(1.8); } }
+@keyframes ws-scarf { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
 @keyframes ws-twinkle { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 @keyframes ws-bulb { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { #winter-scene .ws-twinkle, .ws-bulb { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #winter-scene .ws-twinkle, .ws-bulb, #winter-scene .ws-window, #winter-scene .ws-smoke, #winter-scene .ws-scarf { animation: none; } .ws-sleigh { display: none; } }
