@@ -27,11 +27,12 @@ test('the start animation is white from the first paint when light is chosen', (
 
 test('sun button and Settings > Design switch and remember it, texts in three languages', () => {
   const app = read('app.js');
-  assert.match(app, /if \(e\.target\.closest\('#h1t-theme'\)\) \{ setTheme\(!isLight\(\)\); return; \}/);
-  assert.match(app, /store\.set\('h1tTheme', light \? 'light' : 'dark'\)/);
+  assert.match(app, /if \(e\.target\.closest\('#h1t-theme'\)\) \{ setTheme\(themeName\(\) === 'dark' \? 'light' : 'dark'\); return; \}/);
+  assert.match(app, /const THEMES = \['dark', 'light', 'winter'\];/);
+  assert.match(app, /store\.set\('h1tTheme', t\);/);
   assert.match(app, /card\('design', s\.design/);
   const texts = app.slice(app.indexOf('const SET_TEXT = {'), app.indexOf('const SET_ICONS'));
-  for (const k of ['design', 'designDesc', 'dark', 'light', 'toLight', 'toDark']) assert.equal((texts.match(new RegExp(`\\b${k}: '`, 'g')) || []).length, 3, k);
+  for (const k of ['design', 'designDesc', 'dark', 'light', 'winterTheme', 'toLight', 'toDark']) assert.equal((texts.match(new RegExp(`\\b${k}: '`, 'g')) || []).length, 3, k);
 });
 
 test('the white logo has the same canvas as the dark one, so switching never moves or resizes it', () => {
