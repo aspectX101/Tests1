@@ -14,7 +14,7 @@ test('light design: whole UI inverted, real colours turned back, stylesheet load
   assert.match(css, /html\.light :is\(img, video, \.h1t-flag, \.risk-dot/);
   const html = read('index.html');
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
-  assert.equal(links.at(-1), 'theme.css');
+  assert.deepEqual(links.slice(-2), ['theme.css', 'winter.css'], 'design layers load last');
   assert.match(html, /<button id="h1t-theme"/);
 });
 

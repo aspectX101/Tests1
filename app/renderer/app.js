@@ -815,19 +815,19 @@ const SET_TEXT = {
     sys: 'Systeminfo', cpu: 'CPU', gpu: 'GPU', ram: 'RAM', os: 'Windows',
     spotify: 'Spotify', spotifyDesc: 'Zeigt den laufenden Song aus der Spotify-Desktop-App im Dashboard und steuert ihn (Windows-Medienwiedergabe, kein Login nötig).', spotifyShow: 'Im Dashboard anzeigen', spotifyOpen: 'Spotify öffnen',
     boot: 'Startanimation', bootDesc: 'Sound der Startanimation – komplett im Tweaker erzeugt.', bootSound: 'Sound',
-    design: 'Design', designDesc: 'Dunkel oder hell – gilt für die ganze Oberfläche und die Startanimation. Auch über die Sonne oben rechts umschaltbar.', dark: 'Dunkel', light: 'Hell', toLight: 'Helles Design', toDark: 'Dunkles Design',
+    design: 'Design', designDesc: 'Dunkel, hell oder Winter – gilt für die ganze Oberfläche. Dunkel und hell auch über die Sonne oben rechts.', dark: 'Dunkel', light: 'Hell', winterTheme: 'Winter', toLight: 'Helles Design', toDark: 'Dunkles Design',
     reloadTitle: 'Daten neu laden', on: 'An', off: 'Aus' },
   en: { account: 'H1T.CC account', accountDesc: 'License, linked PC, profile and privacy.', details: 'Details', support: 'Support', supportDesc: 'Help, tickets and Customer Area. The support report puts system info and error logs into one file for support.', report: 'Export support report', reportDone: 'Support report saved. Send the file to support.', open: 'Open',
     sys: 'System info', cpu: 'CPU', gpu: 'GPU', ram: 'RAM', os: 'Windows',
     spotify: 'Spotify', spotifyDesc: 'Shows and controls the song playing in the Spotify desktop app on the dashboard (Windows media session, no login needed).', spotifyShow: 'Show on dashboard', spotifyOpen: 'Open Spotify',
     boot: 'Startup animation', bootDesc: 'Sound for the startup animation – generated entirely inside the tweaker.', bootSound: 'Sound',
-    design: 'Design', designDesc: 'Dark or light – for the whole interface and the startup animation. Also switchable with the sun at the top right.', dark: 'Dark', light: 'Light', toLight: 'Light design', toDark: 'Dark design',
+    design: 'Design', designDesc: 'Dark, light or winter – for the whole interface. Dark and light also with the sun at the top right.', dark: 'Dark', light: 'Light', winterTheme: 'Winter', toLight: 'Light design', toDark: 'Dark design',
     reloadTitle: 'Reload data', on: 'On', off: 'Off' },
   it: { account: 'Account H1T.CC', accountDesc: 'Licenza, PC collegato, profilo e privacy.', details: 'Dettagli', support: 'Supporto', supportDesc: 'Aiuto, ticket e Customer Area. Il report di supporto raccoglie info di sistema e log degli errori in un unico file per il supporto.', report: 'Esporta report di supporto', reportDone: 'Report di supporto salvato. Invia il file al supporto.', open: 'Apri',
     sys: 'Info di sistema', cpu: 'CPU', gpu: 'GPU', ram: 'RAM', os: 'Windows',
     spotify: 'Spotify', spotifyDesc: 'Mostra e controlla nel dashboard il brano dell’app desktop di Spotify (sessione multimediale di Windows, nessun login).', spotifyShow: 'Mostra nel dashboard', spotifyOpen: 'Apri Spotify',
     boot: 'Animazione di avvio', bootDesc: 'Audio dell’animazione di avvio – generato interamente nel tweaker.', bootSound: 'Audio',
-    design: 'Design', designDesc: 'Scuro o chiaro – per tutta l’interfaccia e l’animazione di avvio. Si cambia anche con il sole in alto a destra.', dark: 'Scuro', light: 'Chiaro', toLight: 'Design chiaro', toDark: 'Design scuro',
+    design: 'Design', designDesc: 'Scuro, chiaro o inverno – per tutta l’interfaccia. Scuro e chiaro anche con il sole in alto a destra.', dark: 'Scuro', light: 'Chiaro', winterTheme: 'Inverno', toLight: 'Design chiaro', toDark: 'Design scuro',
     reloadTitle: 'Ricarica dati', on: 'On', off: 'Off' },
 };
 const SET_ICONS = {
@@ -858,7 +858,7 @@ function renderSettings() {
     ${card('update', t().updates, `${esc(PRODUCT_VERSION)} · ${esc(updateText())}`, `<div class="set-actions">${upBtn}</div>`)}
     ${card('spotify', s.spotify, esc(s.spotifyDesc), `<div class="set-row"><span>${esc(s.spotifyShow)}</span><label class="switch"><input type="checkbox" id="set-spotify" ${spotifyOn ? 'checked' : ''} aria-label="${esc(s.spotifyShow)}"><span></span></label></div><div class="set-actions"><button class="pill dark" id="set-spotify-open">${esc(s.spotifyOpen)}</button></div>`)}
     ${card('boot', s.boot, esc(s.bootDesc), `<div class="set-row"><span>${esc(s.bootSound)}</span><label class="switch"><input type="checkbox" id="set-bootsound" ${bootSound ? 'checked' : ''} aria-label="${esc(s.bootSound)}"><span></span></label></div>`)}
-    ${card('design', s.design, esc(s.designDesc), `<div class="seg"><button data-theme="dark" class="${isLight() ? '' : 'active'}">${esc(s.dark)}</button><button data-theme="light" class="${isLight() ? 'active' : ''}">${esc(s.light)}</button></div>`)}
+    ${card('design', s.design, esc(s.designDesc), `<div class="seg">${THEMES.map((k) => `<button data-theme="${k}" class="${themeName() === k ? 'active' : ''}">${esc(s[k === 'winter' ? 'winterTheme' : k])}</button>`).join('')}</div>`)}
     ${card('lang', t().language, esc(t().languageDesc), `<div class="seg">${langBtn('de', 'Deutsch')}${langBtn('en', 'English')}${langBtn('it', 'Italiano')}</div>`)}
     ${state.exe ? card('file', t().appLocTitle, esc(t().appLocDesc), `<div class="mono" title="${esc(state.exe)}">${esc(state.exe)}</div><div class="set-actions"><button class="pill dark" id="app-show">${t().appShow}</button><button class="pill dark" id="app-lnk-desktop">${t().appLnkDesktop}</button></div>`) : ''}
     ${card('reload', s.reloadTitle, `${esc(t().backend)}: <b>${esc(t().modes[state.mode] || state.mode || '…')}</b>`, `<div class="set-actions"><button class="pill dark" id="reload">${t().reload}</button></div>`)}
@@ -1545,12 +1545,17 @@ document.addEventListener('change',(e)=>{
   if(!['de','en','it'].includes(e.target.value))return;
   state.lang=e.target.value;store.set('lang',state.lang);state.cache=null;state.bk=null;state.mods=null;load();paintThemeButton();
 });
-// Design: dark (default) or light (theme.css). The sun at the top and Settings > Design switch it; boot-head.js applies
-// it before the first paint. The former ambient-effects switch is gone; its subtle glow stays on.
-const isLight = () => document.documentElement.classList.contains('light');
-function setTheme(light) {
-  document.documentElement.classList.toggle('light', light);
-  store.set('h1tTheme', light ? 'light' : 'dark');
+// Design: dark (default), light (theme.css) or winter (winter.css / winter.js). The sun at the top switches between
+// dark and light (from winter back to dark); Settings > Design offers all three. boot-head.js applies it before the
+// first paint. The former ambient-effects switch is gone; its subtle glow stays on.
+const THEMES = ['dark', 'light', 'winter'];
+const themeName = () => (document.documentElement.classList.contains('light') ? 'light' : document.documentElement.classList.contains('winter') ? 'winter' : 'dark');
+const isLight = () => themeName() === 'light';
+function setTheme(name) {
+  const t = THEMES.includes(name) ? name : 'dark';
+  document.documentElement.classList.toggle('light', t === 'light');
+  document.documentElement.classList.toggle('winter', t === 'winter');
+  store.set('h1tTheme', t);
   paintThemeButton();
   if (state.route.page === 'settings') render();
 }
@@ -1564,9 +1569,9 @@ function paintThemeButton() {
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M5 19l1.5-1.5"/></svg>';
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('#h1t-theme')) { setTheme(!isLight()); return; }
+  if (e.target.closest('#h1t-theme')) { setTheme(themeName() === 'dark' ? 'light' : 'dark'); return; }
   const opt = e.target.closest('[data-theme]');
-  if (opt) setTheme(opt.dataset.theme === 'light');
+  if (opt) setTheme(opt.dataset.theme);
 });
 document.body.classList.add('h1t-ambient-on');
 paintThemeButton();
