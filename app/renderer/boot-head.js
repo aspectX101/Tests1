@@ -4,10 +4,20 @@
 (() => {
   try {
     document.documentElement.classList.add('eye-boot');
-    // Light design (Settings > Design or the sun button): white UI and a white start animation from the first paint.
-    if (localStorage.getItem('h1tTheme') === 'light') document.documentElement.classList.add('light');
-    // Winter design (winter.css / winter.js): night snow landscape on the dark design.
-    if (localStorage.getItem('h1tTheme') === 'winter') document.documentElement.classList.add('winter');
+    // Design before the first paint: dark (default), light (Settings > Design or the sun button) or winter.
+    // Winter season 1 Dec – 6 Jan: the tweaker starts in the winter design (winter.css / winter.js) unless another
+    // design was chosen this season (h1tWinterChoice). Outside the season winter is not offered.
+    const d = new Date(), m = d.getMonth();
+    const season = m === 11 ? d.getFullYear() : m === 0 && d.getDate() <= 6 ? d.getFullYear() - 1 : null;
+    window.H1T_WINTER_SEASON = season;
+    let theme = localStorage.getItem('h1tTheme');
+    if (season !== null) {
+      let pick = null;
+      try { pick = JSON.parse(localStorage.getItem('h1tWinterChoice') || 'null'); } catch { pick = null; }
+      theme = pick && pick.season === season ? pick.theme : 'winter';
+    }
+    if (theme === 'winter' && season === null) theme = 'dark';
+    if (theme === 'light' || theme === 'winter') document.documentElement.classList.add(theme);
     window.H1T_BOOT_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1400 : 5800;
     // The Halloween mode (with its boot greeting) was removed in 1.0.39; its stored values are no longer needed.
     localStorage.removeItem('h1tHalloween'); localStorage.removeItem('h1tBootName');

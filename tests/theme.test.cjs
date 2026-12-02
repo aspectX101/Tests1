@@ -20,7 +20,7 @@ test('light design: whole UI inverted, real colours turned back, stylesheet load
 
 test('the start animation is white from the first paint when light is chosen', () => {
   const head = read('boot-head.js');
-  assert.match(head, /if \(localStorage\.getItem\('h1tTheme'\) === 'light'\) document\.documentElement\.classList\.add\('light'\);/);
+  assert.match(head, /if \(theme === 'light' \|\| theme === 'winter'\) document\.documentElement\.classList\.add\(theme\);/);
   const html = read('index.html');
   assert.ok(html.indexOf('boot-head.js') < html.indexOf('<body'), 'runs in <head>');
 });
@@ -87,4 +87,36 @@ test('start animation in the light design: drawn light itself and turned back, n
   assert.match(eye, /if \(hq && !reveal && !LIGHT\) \{/, 'no light-adding bloom on silver');
   assert.doesNotMatch(eye, /fillStyle = '#000'/, 'every ground fill follows the design');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'app', 'renderer', 'theme.css'), 'utf8'), /html\.light \.eye-boot-canvas \{ filter: invert\(1\) hue-rotate\(180deg\); \}/);
+});
+
+// boot-head.js with a given date and stored values -> the design classes it sets
+function bootDesign(iso, store = {}) {
+  const vm = require('node:vm');
+  const classes = new Set();
+  const RealDate = Date, fixed = new RealDate(iso).getTime();
+  const ctx = { window: { matchMedia: () => ({ matches: false }) }, document: { documentElement: { classList: { add: (c) => classes.add(c) } } },
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), removeItem: () => {} },
+    Date: class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } } };
+  vm.runInNewContext(read('boot-head.js'), ctx);
+  return { classes: [...classes].filter((c) => c !== 'eye-boot').sort(), season: ctx.window.H1T_WINTER_SEASON };
+}
+test('winter season 1 Dec – 6 Jan: winter by default, a choice holds for the season, never outside it', () => {
+  assert.deepEqual(bootDesign('2026-12-02T12:00:00'), { classes: ['winter'], season: 2026 });
+  assert.deepEqual(bootDesign('2027-01-06T20:00:00').classes, ['winter']);
+  assert.deepEqual(bootDesign('2026-12-24T12:00:00', { h1tWinterChoice: JSON.stringify({ season: 2026, theme: 'light' }) }).classes, ['light']);
+  assert.deepEqual(bootDesign('2026-12-24T12:00:00', { h1tWinterChoice: JSON.stringify({ season: 2026, theme: 'dark' }), h1tTheme: 'light' }).classes, []);
+  assert.deepEqual(bootDesign('2026-12-01T00:30:00', { h1tWinterChoice: JSON.stringify({ season: 2025, theme: 'dark' }) }).classes, ['winter'], 'last season does not count');
+  assert.deepEqual(bootDesign('2027-01-07T09:00:00', { h1tTheme: 'light' }), { classes: ['light'], season: null });
+  assert.deepEqual(bootDesign('2027-02-01T09:00:00', { h1tTheme: 'winter' }).classes, [], 'no winter outside the season');
+  assert.deepEqual(bootDesign('2026-11-30T23:00:00').classes, []);
+  assert.deepEqual(bootDesign('2026-12-05T10:00:00', { h1tWinterChoice: '{broken' }).classes, ['winter']);
+});
+test('winter design: no click effects, snow behind the interface only, sleigh and scene respect reduced motion', () => {
+  const js = read('winter.js'), css = read('winter.css');
+  assert.doesNotMatch(js, /pointerdown|snowballs/, 'no snowball click effect');
+  assert.doesNotMatch(js, /ws-snow front/, 'no flakes in front of the interface');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.ws-bulb[^}]*\} \.ws-sleigh \{ display: none; \} \}/);
+  const app = read('app.js');
+  assert.match(app, /const offeredThemes = \(\) => \(winterSeason\(\) === null \? \['dark', 'light'\] : THEMES\);/);
+  assert.match(app, /store\.set\('h1tWinterChoice', JSON\.stringify\(\{ season: winterSeason\(\), theme: t \}\)\)/);
 });
