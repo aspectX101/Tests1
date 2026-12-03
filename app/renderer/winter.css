@@ -47,27 +47,19 @@ html.winter body .card { background: linear-gradient(165deg, rgba(16, 28, 50, .7
 /* snow resting on the big cards */
 html.winter body :is(.detail-head, .cfg-featured, .h1t-dash-hero, .chart-card, .spotify-card, .acc-hero) {
   background: url("assets/winter-snowcap.svg") 0 -1px / 240px 16px repeat-x, linear-gradient(165deg, rgba(16, 28, 50, .72), rgba(8, 14, 28, .66)) !important; }
-/* Spotify: the song looks frozen – icicles hang from the snow, a glint runs along them, a drop falls now and then,
-   frost in the corners and an iced-over cover. Content moves down so the icicles never cross the heading. */
-html.winter body .spotify-card {
-  padding-top: 46px;
-  background: url("assets/winter-snowcap.svg") 0 -1px / 240px 16px repeat-x, url("assets/winter-icicles.svg") 0 9px / 240px 46px repeat-x,
-    radial-gradient(120% 55% at 0 100%, rgba(190, 220, 255, .13), transparent 60%), radial-gradient(120% 55% at 100% 100%, rgba(190, 220, 255, .11), transparent 60%),
-    linear-gradient(165deg, rgba(18, 34, 60, .76), rgba(9, 17, 33, .7)) !important;
-  border-color: rgba(200, 228, 255, .28) !important;
-  box-shadow: inset 0 0 28px rgba(170, 210, 255, .1), inset 0 1px 0 rgba(230, 240, 255, .12), 0 12px 34px rgba(0, 0, 0, .35) !important; }
-html.winter body .spotify-card .media-cover { margin-top: 14px; border-color: rgba(205, 230, 255, .55); box-shadow: 0 0 22px rgba(150, 200, 255, .25); }
-html.winter body .spotify-card .media-cover img { filter: saturate(.8) brightness(.96); }
+/* Spotify: the song itself is frozen – a jagged rim of ice around the cover with icicles hanging below it, a glint
+   on the ice, a drop falling now and then, frost on the picture. The cover keeps room below for the icicles. */
+html.winter body .spotify-card .media-cover { overflow: visible; margin: 24px 0 40px; border-color: rgba(205, 230, 255, .5); box-shadow: 0 0 24px rgba(150, 200, 255, .28); }
+html.winter body .spotify-card .media-cover img { border-radius: inherit; filter: saturate(.82) brightness(.96); }
 html.winter body .spotify-card .media-cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(70% 45% at 0 0, rgba(235, 245, 255, .5), transparent 70%), radial-gradient(60% 40% at 100% 100%, rgba(225, 240, 255, .4), transparent 70%),
-    linear-gradient(160deg, rgba(190, 225, 255, .16), rgba(160, 205, 255, .07));
-  box-shadow: inset 0 0 14px rgba(215, 235, 255, .55); }
+  background: radial-gradient(70% 45% at 0 0, rgba(235, 245, 255, .45), transparent 70%), radial-gradient(60% 40% at 100% 100%, rgba(225, 240, 255, .35), transparent 70%),
+    linear-gradient(160deg, rgba(190, 225, 255, .14), rgba(160, 205, 255, .06));
+  box-shadow: inset 0 0 14px rgba(215, 235, 255, .5); }
+html.winter body .spotify-card .media-cover::before { content: ""; position: absolute; left: -19px; top: -19px; width: 144px; height: 164px; z-index: 2; pointer-events: none;
+  background: url("assets/winter-ice-frame.svg") 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 0 6px rgba(170, 215, 255, .5));
+  animation: ws-ice 6s ease-in-out infinite; }
 html.winter body .spotify-card [data-song] { text-shadow: 0 0 12px rgba(170, 215, 255, .45); }
-html.winter body .spotify-card::after { content: ""; position: absolute; inset: 9px 0 auto 0; height: 46px; padding: 0; border-radius: 0; opacity: 1; pointer-events: none;
-  background: linear-gradient(100deg, transparent 44%, rgba(255, 255, 255, .95) 50%, transparent 56%) 0 0 / 300% 100% no-repeat;
-  -webkit-mask: url("assets/winter-icicles.svg") 0 0 / 240px 46px repeat-x; -webkit-mask-composite: source-over; mask-composite: add;
-  animation: ws-glint 7s ease-in-out infinite; }
-html.winter body .spotify-card::before { content: ""; position: absolute; left: 138.2px; top: 44px; right: auto; width: 3.2px; height: 4.4px; padding: 0;
+html.winter body .spotify-card::after { content: ""; position: absolute; inset: auto; left: calc(50% + 7.2px); top: 193px; width: 3.2px; height: 4.4px; padding: 0;
   border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: #eaf5ff; box-shadow: 0 0 4px rgba(200, 230, 255, .9); -webkit-mask: none; mask: none;
   transform-origin: 50% 0; animation: ws-drip 6s ease-in infinite 2s; opacity: 0; }
 html.winter body .brand > .brand-logo { content: url("assets/h1t-logo-winter.png"); filter: drop-shadow(0 6px 18px rgba(120, 170, 255, .35)); }
@@ -96,11 +88,11 @@ html.winter body .nav-item.active::before { background: linear-gradient(180deg, 
 @keyframes ws-scarf { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
 @keyframes ws-twinkle { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 @keyframes ws-bulb { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-@keyframes ws-glint { 0%, 50% { background-position: 92% 0; } 100% { background-position: 8% 0; } }
+@keyframes ws-ice { 0%, 70%, 100% { filter: drop-shadow(0 0 6px rgba(170, 215, 255, .5)) brightness(1); } 82% { filter: drop-shadow(0 0 10px rgba(200, 230, 255, .85)) brightness(1.22); } }
 @keyframes ws-drip { 0% { opacity: 0; transform: scale(.3); } 12% { opacity: 1; } 62% { opacity: 1; transform: scale(1.15, 1.35); } 64% { transform: translateY(0) scale(1, 1.5); }
-  84% { opacity: .9; transform: translateY(150px) scale(.9, 1.6); } 86%, 100% { opacity: 0; transform: translateY(160px); } }
+  84% { opacity: .9; transform: translateY(90px) scale(.9, 1.6); } 86%, 100% { opacity: 0; transform: translateY(96px); } }
 @keyframes ws-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 @keyframes ws-chase { 0% { opacity: 1; } 22% { opacity: .9; } 45%, 100% { opacity: .22; } }
 @keyframes ws-alt { 0% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes ws-breathe { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #winter-scene .ws-twinkle, .ws-bulb, .ws-lights[data-mode] .ws-glass, #winter-scene .ws-window, #winter-scene .ws-smoke, #winter-scene .ws-scarf, html.winter body .spotify-card::after { animation: none; } html.winter body .spotify-card::before { display: none; } .ws-sleigh { display: none; } }
+@media (prefers-reduced-motion: reduce) { #winter-scene .ws-twinkle, .ws-bulb, .ws-lights[data-mode] .ws-glass, #winter-scene .ws-window, #winter-scene .ws-smoke, #winter-scene .ws-scarf, html.winter body .spotify-card .media-cover::before { animation: none; } html.winter body .spotify-card::after { display: none; } .ws-sleigh { display: none; } }
