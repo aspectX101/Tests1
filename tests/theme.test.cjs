@@ -167,7 +167,7 @@ test('winter logo: cropped tight and shown wider so its flatter mark looks as bi
   assert.match(css, /html\.winter body \.collapsed \.brand > \.brand-logo \{ width: 54px; \}/, 'the collapsed sidebar keeps a small mark');
 });
 
-test('sidebar icons fit their pages: Wi-Fi for network, servers for services, crossed-out eye for privacy, palette for appearance', () => {
+test('sidebar icons fit their pages: Wi-Fi for network, servers for services, a broom for the cleaner, crossed-out eye for privacy, palette for appearance', () => {
   const app = read('app.js');
   const icons = app.slice(app.indexOf('const ICONS = {'), app.indexOf('const icon = '));
   const get = (k) => (icons.match(new RegExp(`\\n  ${k}: '([^\\n]*)',`)) || [])[1] || '';
@@ -178,5 +178,6 @@ test('sidebar icons fit their pages: Wi-Fi for network, servers for services, cr
   assert.match(get('gaming'), /M17\.3 5H6\.7a4 4 0 0 0-4 3\.6/, 'gaming: controller');
   assert.match(get('performance'), /^<path d="M3\.5 18a9 9 0 1 1 17 0"\/>/, 'PC optimization: gauge');
   assert.doesNotMatch(get('cleanup'), /M6 6l12 12/, 'the cleaner is no longer a close cross');
+  assert.match(get('cleanup'), /^<g transform="rotate\(-28 12 13\) translate\(0 -\.5\)"><path d="M12 2v9"\/>/, 'FiveM Cleaner: a sweeping broom');
   assert.match(app, /icon\('plus'\)\+'<\/button><\/div>'/, 'the account box keeps its plus');
 });
