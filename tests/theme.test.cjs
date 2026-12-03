@@ -166,3 +166,17 @@ test('winter logo: cropped tight and shown wider so its flatter mark looks as bi
   assert.match(css, /html\.winter body \.brand > \.brand-logo \{ content: url\("assets\/h1t-logo-winter\.png"\); width: 100%; max-width: 228px;/);
   assert.match(css, /html\.winter body \.collapsed \.brand > \.brand-logo \{ width: 54px; \}/, 'the collapsed sidebar keeps a small mark');
 });
+
+test('sidebar icons fit their pages: Wi-Fi for network, servers for services, crossed-out eye for privacy, palette for appearance', () => {
+  const app = read('app.js');
+  const icons = app.slice(app.indexOf('const ICONS = {'), app.indexOf('const icon = '));
+  const get = (k) => (icons.match(new RegExp(`\\n  ${k}: '([^\\n]*)',`)) || [])[1] || '';
+  assert.match(get('network'), /a15 15 0 0 1 20 0/, 'network: Wi-Fi waves');
+  assert.match(get('services'), /<rect x="3" y="4" width="18" height="7"[^>]*\/><rect x="3" y="13"/, 'services: server rack');
+  assert.match(get('privacy'), /^<path d="m3 3 18 18"\/>/, 'privacy: eye crossed out');
+  assert.match(get('visuals'), /<circle cx="7\.5" cy="11\.5" r="1"\/>/, 'appearance: palette');
+  assert.match(get('gaming'), /M17\.3 5H6\.7a4 4 0 0 0-4 3\.6/, 'gaming: controller');
+  assert.match(get('performance'), /^<path d="M3\.5 18a9 9 0 1 1 17 0"\/>/, 'PC optimization: gauge');
+  assert.doesNotMatch(get('cleanup'), /M6 6l12 12/, 'the cleaner is no longer a close cross');
+  assert.match(app, /icon\('plus'\)\+'<\/button><\/div>'/, 'the account box keeps its plus');
+});
