@@ -1,7 +1,8 @@
 'use strict';
 /* Winter design (html.winter, chosen in Settings > Design): a night snow landscape behind the tweaker.
    - night sky with twinkling stars and a soft glow over the horizon, three layers of snowy mountains, snow-covered pines, snow drifts (one SVG)
-   - fairy lights hanging under the top bar and above the sidebar logo, twinkling (warm white, gold, ice blue, green)
+   - fairy lights hanging under the top bar and above the sidebar logo (warm white, gold, ice blue, green), swinging
+     gently and changing their pattern every 9 s: twinkle, chase, alternate, breathe
    - falling snow behind the interface: two depths of soft flakes and a few slowly turning snow crystals
    Everything is drawn here, no image files. With "reduce motion" the snow and lights stand still.
    Only active while <html> has .winter (boot-head.js sets it before the first paint). */
@@ -118,8 +119,11 @@
       const count = Math.max(4, Math.round(seg / 46));
       for (let i = 1; i < count; i++) {
         const t = i / count, x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) * (1 - t) * 4 + 2 * (1 - t) * t * (4 + sag * 2) + t * t * 4;
-        const g = el('g', { class: 'ws-bulb', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((t - 0.5) * 40).toFixed(1)})` }, svg);
-        g.style.setProperty('--c', BULBS[n % BULBS.length]); g.style.animationDelay = `${((n * 0.37) % 2.4).toFixed(2)}s`;
+        // the outer group hangs the bulb on the wire, the inner one swings it (CSS) around the socket
+        const hang = el('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((t - 0.5) * 40).toFixed(1)})` }, svg);
+        const g = el('g', { class: 'ws-bulb' }, hang);
+        g.style.setProperty('--c', BULBS[n % BULBS.length]); g.style.setProperty('--i', n); g.style.setProperty('--s', s);
+        g.style.setProperty('--odd', n % 2); g.style.setProperty('--r', `${-((n * 0.37) % 2.4).toFixed(2)}s`);
         el('rect', { x: -2, y: 0, width: 4, height: 4, rx: 1, class: 'ws-cap' }, g);
         el('ellipse', { cx: 0, cy: 9, rx: 3.6, ry: 5.6, class: 'ws-glass' }, g);
         n++;
@@ -206,6 +210,12 @@
     const topLights = document.createElement('div'); topLights.className = 'ws-lights top'; document.body.append(topLights);
     const sideLights = document.createElement('div'); sideLights.className = 'ws-lights side'; document.body.append(sideLights);
     const sleigh = document.createElement('div'); sleigh.className = 'ws-sleigh'; sleigh.innerHTML = SLEIGH; document.body.append(sleigh);
+    // the fairy lights change their pattern every few seconds, like a real set: twinkle, chase, alternate, breathe
+    const MODES = ['twinkle', 'chase', 'alt', 'breathe'];
+    let mode = 0;
+    const setMode = () => { for (const h of [topLights, sideLights]) h.dataset.mode = MODES[mode]; };
+    setMode();
+    scene._modes = setInterval(() => { if (document.hidden || reduced.matches) return; mode = (mode + 1) % MODES.length; setMode(); }, 9000);
     // the sleigh crosses the sky now and then (first after a few seconds, then every 35–60 s)
     const fly = () => { if (!scene || reduced.matches || document.hidden) return; sleigh.classList.remove('fly'); void sleigh.offsetWidth; sleigh.style.top = `${90 + Math.random() * 120}px`; sleigh.classList.add('fly'); };
     sleigh.addEventListener('animationend', () => sleigh.classList.remove('fly'));
@@ -235,7 +245,7 @@
     cancelAnimationFrame(raf); raf = 0;
     if (!scene) return;
     window.removeEventListener('resize', scene._place);
-    clearTimeout(scene._sleigh);
+    clearTimeout(scene._sleigh); clearInterval(scene._modes);
     for (const n of document.querySelectorAll('#winter-scene, #ws-crystals, .ws-lights, .ws-sleigh')) n.remove();
     scene = null;
   }

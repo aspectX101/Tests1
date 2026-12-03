@@ -118,7 +118,7 @@ test('winter design: no click effects, snow behind the interface only, sleigh an
   const js = read('winter.js'), css = read('winter.css');
   assert.doesNotMatch(js, /pointerdown|snowballs/, 'no snowball click effect');
   assert.doesNotMatch(js, /ws-snow front/, 'no flakes in front of the interface');
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.ws-bulb[^}]*\} \.ws-sleigh \{ display: none; \} \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.ws-bulb[^}]*\}[^@]*?\.ws-sleigh \{ display: none; \}/);
   const app = read('app.js');
   assert.match(app, /const offeredThemes = \(\) => \(winterSeason\(\) === null \? \['dark', 'light'\] : THEMES\);/);
   assert.match(app, /store\.set\('h1tWinterChoice', JSON\.stringify\(\{ season: winterSeason\(\), theme: t \}\)\)/);
@@ -138,4 +138,20 @@ test('winter design: the language and account menus open above the frosted cards
   assert.match(css, /html\.winter body \.titlebar \{ z-index: 5; \}/);
   assert.match(css, /html\.winter body \.app:has\(\.h1t-langpick\.open, \.h1t-acc\.open\) \{ z-index: 31; \}/);
   assert.match(css, /\.ws-lights \{ position: fixed; z-index: 30;/, 'lights stay below an app with an open menu');
+});
+
+test('winter design: fairy lights swing and change pattern; the Spotify card is frozen, all still with reduced motion', () => {
+  const js = read('winter.js'), css = read('winter.css');
+  assert.match(js, /const MODES = \['twinkle', 'chase', 'alt', 'breathe'\];/);
+  assert.match(js, /clearInterval\(scene\._modes\)/, 'the pattern timer stops when the design changes');
+  for (const m of ['twinkle', 'chase', 'alt', 'breathe']) assert.match(css, new RegExp(`\\.ws-lights\\[data-mode="${m}"\\] \\.ws-glass \\{ animation:`), m);
+  assert.match(css, /\.ws-bulb \{ animation: ws-sway /);
+  assert.match(css, /html\.winter body \.spotify-card \{\s*padding-top: 46px;\s*background: url\("assets\/winter-snowcap\.svg"\)[^;]*url\("assets\/winter-icicles\.svg"\)/);
+  assert.match(css, /html\.winter body \.spotify-card \.media-cover::after \{/);
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  for (const sel of ['.ws-bulb', '.ws-lights[data-mode] .ws-glass', 'html.winter body .spotify-card::after']) assert.ok(reduced.includes(sel), sel);
+  assert.match(reduced, /html\.winter body \.spotify-card::before \{ display: none; \}/);
+  const svg = fs.readFileSync(path.join(__dirname, '..', 'app', 'renderer', 'assets', 'winter-icicles.svg'), 'utf8');
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="240" height="46"/);
+  assert.doesNotMatch(svg, /<script|href=|url\((?!#)/i, 'a plain picture, nothing loaded');
 });
