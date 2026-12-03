@@ -92,8 +92,67 @@
   }
   baubles.sort((p, q) => p.t - q.t);
   const glow = (color, r) => { const c = document.createElement('canvas'); c.width = c.height = r * 2; const g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, color); gr.addColorStop(0.35, color + '99'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); return c; };
-  const baubleGlow = new Map(BAUBLE_COLORS.map((c) => [c, glow(c, 24)]));
   const starGlow = glow('#ffd166', 80);
+  // pre-rendered sprites (twice the size they are drawn at): a soft glow with a glyph in the middle
+  const SPR = 2;
+  function sprite(size, color, glowA, draw) {
+    const c = document.createElement('canvas'); c.width = c.height = size * SPR;
+    const g = c.getContext('2d'), m = (size * SPR) / 2, gr = g.createRadialGradient(m, m, 0, m, m, m);
+    gr.addColorStop(0, color + glowA); gr.addColorStop(0.22, color + '88'); gr.addColorStop(0.5, color + '22'); gr.addColorStop(1, color + '00');
+    g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+    g.font = `700 ${10 * SPR}px Consolas, "Cascadia Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    draw(g, m); return c;
+  }
+  // baubles: a 2x2 cluster of '@' in their colour
+  const baubleSprite = new Map(BAUBLE_COLORS.map((col) => [col, sprite(36, col, 'aa', (g, m) => {
+    g.fillStyle = col; for (const [dx, dy] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) g.fillText('@', m + dx * CW * SPR, m + dy * CH * SPR);
+  })]));
+
+  // ---------- fairy lights and garlands ----------
+  // Which tier is in front at each grid cell: a light on the tree is drawn only where its own tier is the visible surface.
+  const tierAt = new Int8Array(200 * 100).fill(-1), gi = (col, row) => (row + 20) * 200 + col + 100;
+  for (const c of cells.values()) tierAt[gi(c.col, c.row)] = c.k;
+  const pos = [0, 0, 0];
+  function onTree(k, h, r, a) { // grid position of a point on tier k at angle a, or false when it is behind or covered
+    const z = Math.cos(a); if (z < 0.04) return false;
+    const [b, t] = TIERS[k], f = (h - b) / (t - b), droop = (1 - f) * (1 - f) * 10 * (0.6 + 0.4 * z);
+    const col = Math.round((r * Math.sin(a)) / CW), row = Math.round((h * HT - r * TILT * z - droop) / CH);
+    if (row < -20 || row >= 80 || col < -100 || col >= 100 || tierAt[gi(col, row)] !== k) return false;
+    pos[0] = CX + col * CW; pos[1] = BASE - row * CH; pos[2] = z; return gi(col, row);
+  }
+  const tierR = (k, h) => { const [b, t, rb, rt] = TIERS[k]; return R * (rb + (rt - rb) * clamp((h - b) / (t - b), 0, 1)); };
+  // single lights all over the tree, each twinkling at its own pace; some flash white now and then
+  const LIGHT_COLORS = ['#ffc23d', '#fff1d0', '#4fb8ff', '#ff4fc8', '#a77bff', '#ff9a2e'];
+  // the glow is added on top of the tree (lighter), the lit cell itself is painted solid so the colour stays clear
+  const lightGlow = LIGHT_COLORS.map((col) => sprite(40, col, 'ff', () => {}));
+  const lightCore = LIGHT_COLORS.map((col) => { const c = document.createElement('canvas'); c.width = 8 * SPR; c.height = 9 * SPR; const g = c.getContext('2d');
+    g.fillStyle = col; g.fillRect(SPR, 0, 6 * SPR, 9 * SPR); g.fillRect(0, SPR, 8 * SPR, 7 * SPR);
+    g.fillStyle = '#ffffff'; g.globalAlpha = 0.85; g.fillRect(2.5 * SPR, 2.5 * SPR, 3 * SPR, 4 * SPR); return c; });
+  const lit = [];
+  const sparkSprite = sprite(30, '#ffffff', 'cc', (g, m) => { g.fillStyle = '#ffffff'; g.fillText('+', m, m); });
+  const lights = [];
+  for (let n = 0; n < 260; n++) {
+    const pick = rnd(), k = pick < 0.36 ? 0 : pick < 0.64 ? 1 : pick < 0.86 ? 2 : 3, [b, t] = TIERS[k];
+    const top = k < 3 ? TIERS[k + 1][0] + 0.03 : t - 0.02, h = b + 0.01 + rnd() * (top - b - 0.01);
+    lights.push({ k, h, r: tierR(k, h) + 2, theta: rnd() * TAU, s: n % LIGHT_COLORS.length, w: 1.6 + rnd() * 2.6, p: rnd() * TAU,
+      d: rnd() * 0.12, spark: rnd() < 0.3, jit: rnd() });
+  }
+  // garlands: chains of small warm lights hanging in swags around each tier, a pulse running along them
+  const GARLANDS = [[0, 0.14, '#ffe3a1'], [0, 0.52, '#d6efff'], [1, 0.2, '#ffe3a1'], [1, 0.6, '#d6efff'], [2, 0.26, '#ffe3a1'], [2, 0.66, '#d6efff'], [3, 0.36, '#ffe3a1'], [3, 0.66, '#d6efff']];
+  const beadSprite = new Map([...new Set(GARLANDS.map((x) => x[2]))].map((col) => [col, sprite(20, col, 'ff', (g, m) => {
+    g.fillStyle = col; g.beginPath(); g.arc(m, m, 2.2 * SPR, 0, TAU); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(m, m, 1.1 * SPR, 0, TAU); g.fill();
+  })]));
+  const beads = [];
+  GARLANDS.forEach(([k, fh, col], n) => {
+    const [b, t] = TIERS[k], hc = b + (t - b) * fh, r0 = tierR(k, hc);
+    const swags = Math.max(4, Math.round((r0 * TAU) / 120)), sag = 24 / HT, count = Math.round((r0 * TAU) / 6);
+    for (let i = 0; i < count; i++) {
+      const u = i / count, theta = u * TAU + n * 0.9, h = hc + sag * (1 - Math.sin(Math.PI * ((u * swags) % 1)));
+      beads.push({ k, h, r: tierR(k, h) + 2, theta, i, n, col, jit: rnd() });
+    }
+  });
+  const stamp = new Int32Array(200 * 100); let stampNo = 0;
   // the star: cells inside a five-pointed star of golden code
   const STAR_Y = BASE - HT - 30, star = [];
   (() => {
@@ -122,6 +181,8 @@
   const trunk = [];
   for (let row = 0; row < 7; row++) for (let col = -3; col <= 3; col++) trunk.push({ x: CX + col * CW, y: BASE + 14 - row * CH, ch: '#' });
   const snow = Array.from({ length: 140 }, () => ({ x: rnd() * W, y: rnd() * H, r: 0.6 + rnd() * 1.5, v: 14 + rnd() * 24, p: rnd() * TAU }));
+  const flake = document.createElement('canvas'); flake.width = flake.height = 8;
+  (() => { const g = flake.getContext('2d'); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(4, 4, 3.6, 0, TAU); g.fill(); })();
 
   // ---------- drawing ----------
   const treeLayer = document.createElement('canvas'), tl = treeLayer.getContext('2d');
@@ -151,21 +212,50 @@
     tl.setTransform(fitS, 0, 0, fitS, fitX, fitY);
     for (const [ch, x, y, a] of bright) put(tl, ch, x, y, Math.min(1, a) * 0.85);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(treeLayer, 0, 0);
-    bl.clearRect(0, 0, bloom.width, bloom.height); bl.drawImage(treeLayer, 0, 0, bloom.width, bloom.height);
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (hq) {
+      bl.clearRect(0, 0, bloom.width, bloom.height); bl.drawImage(treeLayer, 0, 0, bloom.width, bloom.height);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
     ctx.setTransform(fitS, 0, 0, fitS, fitX, fitY);
+    // moving with the cells when the tree dissolves into the app
+    const drift = (jit) => { const k = clamp(dissolve * 1.7 - jit * 0.7, 0, 1); pos[0] += (jit - 0.5) * 140 * k; pos[1] -= (110 + 280 * jit) * k * k; return 1 - k; };
+    ctx.globalCompositeOperation = 'lighter';
+    // garlands light up just behind the printing line; a pulse runs along each chain
+    stampNo++;
+    for (const g of beads) {
+      const on = ss(0, 0.05, grow - g.h - 0.015); if (on <= 0) continue;
+      const cell = onTree(g.k, g.h, g.r, g.theta + spin); if (cell === false || stamp[cell] === stampNo) continue;
+      stamp[cell] = stampNo;
+      const chase = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.cos(g.i * 0.5 - t * 7 + g.n * 1.3), 3);
+      let a = on * chase * (0.5 + 0.5 * pos[2]); if (dissolve > 0) a *= drift(g.jit);
+      if (a > 0.03) { ctx.globalAlpha = Math.min(1, a); ctx.drawImage(beadSprite.get(g.col), pos[0] - 10, pos[1] - 10, 20, 20); }
+    }
+    // single lights: they switch on a moment after the growth has passed, then twinkle
+    for (const l of lights) {
+      const on = ss(0, 0.05, grow - l.h - 0.04 - l.d); if (on <= 0) continue;
+      const cell = onTree(l.k, l.h, l.r, l.theta + spin); if (cell === false || stamp[cell] === stampNo) continue;
+      stamp[cell] = stampNo;
+      const tw = 0.5 + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(t * l.w + l.p), 2);
+      let a = on * tw * (0.45 + 0.55 * pos[2]), fade = 1; if (dissolve > 0) a *= fade = drift(l.jit);
+      if (a > 0.03) { ctx.globalAlpha = Math.min(1, a) * 0.9; ctx.drawImage(lightGlow[l.s], pos[0] - 20, pos[1] - 20, 40, 40); lit.push(l.s, pos[0], pos[1], Math.min(1, a * 1.15)); }
+      if (l.spark) {
+        const fl = Math.pow(Math.max(0, Math.sin(t * 1.1 + l.p * 3)), 40) * on * fade * pos[2];
+        if (fl > 0.03) { ctx.globalAlpha = fl; ctx.drawImage(sparkSprite, pos[0] - 15, pos[1] - 15, 30, 30); }
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < lit.length; i += 4) { ctx.globalAlpha = lit[i + 3]; ctx.drawImage(lightCore[lit[i]], lit[i + 1] - 4, lit[i + 2] - 4.5, 8, 9); }
+    lit.length = 0;
     // baubles: small clusters of coloured code on the front of the turning tree
     for (const bb of baubles) {
       const on = ss(bb.t, bb.t + 0.25, t); if (on <= 0) break;
       if (bb.h > grow) continue;
-      const a = bb.theta + spin, z = Math.cos(a); if (z < 0.05) continue;
-      const sx = Math.round((bb.r * Math.sin(a)) / CW), sy = Math.round((bb.h * HT - bb.r * TILT * z) / CH);
-      let x = CX + sx * CW, y = BASE - sy * CH, al = on * (0.4 + 0.6 * z);
+      if (onTree(bb.k, bb.h, bb.r, bb.theta + spin) === false) continue;
+      let x = pos[0], y = pos[1], al = on * (0.4 + 0.6 * pos[2]);
       if (dissolve > 0) { const k = clamp(dissolve * 1.5 - 0.1, 0, 1); y -= 240 * k * k; al *= 1 - k; }
-      const tw = 0.8 + 0.2 * Math.sin(t * 6 + bb.theta * 5);
-      ctx.globalAlpha = al * tw * 0.9; ctx.drawImage(baubleGlow.get(bb.color), x - 18, y - 18, 36, 36);
-      ctx.globalAlpha = al; ctx.fillStyle = bb.color; ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const [dx, dy] of [[0, 0], [CW, 0], [0, CH], [CW, CH]]) ctx.fillText('@', x + dx - CW / 2, y + dy - CH / 2);
+      if (al < 0.03) continue;
+      ctx.globalAlpha = al * (0.85 + 0.15 * Math.sin(t * 6 + bb.theta * 5));
+      ctx.drawImage(baubleSprite.get(bb.color), x - 18, y - 18, 36, 36);
     }
     ctx.globalAlpha = 1;
   }
@@ -173,11 +263,21 @@
     const on = ss(T_STAR, T_STAR + 0.3, t); if (on <= 0) return;
     const lift = dissolve * dissolve * 260, a = on * (1 - dissolve), flash = Math.exp(-(((t - T_STAR - 0.15) / 0.12) ** 2)), pulse = 1 + 0.06 * Math.sin(t * 4);
     ctx.globalAlpha = a * (0.6 + 0.4 * flash); const gs = 50 * pulse * (1 + flash); ctx.drawImage(starGlow, CX - gs, STAR_Y - lift - gs, gs * 2, gs * 2);
-    ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const shown = Math.ceil(star.length * on);
-    for (let i = 0; i < shown; i++) { const s = star[i]; ctx.globalAlpha = a; ctx.fillStyle = s.edge ? '#fff6d6' : '#ffc93d'; ctx.fillText(s.ch, s.x, s.y - lift); }
+    ctx.globalAlpha = a;
+    if (on >= 1) ctx.drawImage(starSprite, CX - 60, STAR_Y - 60 - lift, 120, 120);
+    else {
+      ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const shown = Math.ceil(star.length * on);
+      for (let i = 0; i < shown; i++) { const s = star[i]; ctx.fillStyle = s.edge ? '#fff6d6' : '#ffc93d'; ctx.fillText(s.ch, s.x, s.y - lift); }
+    }
     ctx.globalAlpha = 1;
   }
+  // the finished star as one image, so it costs a single copy per frame
+  const starSprite = document.createElement('canvas'); starSprite.width = starSprite.height = 120 * SPR;
+  (() => {
+    const g = starSprite.getContext('2d'); g.scale(SPR, SPR); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const s of star) { g.fillStyle = s.edge ? '#fff6d6' : '#ffc93d'; g.fillText(s.ch, s.x - CX + 60, s.y - STAR_Y + 60); }
+  })();
   function drawGround(t, grow, dissolve) {
     const on = ss(T_DISC, T_DISC + 0.5, t);
     for (const d of disc) {
@@ -195,19 +295,20 @@
     ctx.globalAlpha = 1;
   }
   function drawSnow(dt, alpha) {
-    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = alpha * 0.7;
     for (const f of snow) {
       f.y += f.v * dt; f.p += dt * 0.7; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
-      ctx.globalAlpha = alpha * 0.7; ctx.beginPath(); ctx.arc(f.x + Math.sin(f.p) * 8, f.y, f.r, 0, TAU); ctx.fill();
+      if (alpha > 0.02) ctx.drawImage(flake, f.x + Math.sin(f.p) * 8 - f.r, f.y - f.r, f.r * 2, f.r * 2);
     }
     ctx.globalAlpha = 1;
   }
 
   // ---------- frame ----------
-  let fitS = 1, fitX = 0, fitY = 0;
+  // hq: full resolution and bloom. A PC that cannot keep 60 fps drops to plain resolution without bloom (see tick).
+  let fitS = 1, fitX = 0, fitY = 0, hq = true;
   function resize() {
     const cw = splash.clientWidth || innerWidth, ch = splash.clientHeight || innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (cw * ch)));
+    const dpr = hq ? Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (cw * ch))) : Math.min(1, Math.sqrt(1.4e6 / (cw * ch)));
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); canvas.style.width = `${cw}px`; canvas.style.height = `${ch}px`;
     treeLayer.width = canvas.width; treeLayer.height = canvas.height;
     bloom.width = Math.max(1, canvas.width >> 3); bloom.height = Math.max(1, canvas.height >> 3);
@@ -267,21 +368,30 @@
   const start = performance.now(), STEP = 1000 / 60;
   startSound(start);
   let raf = 0, due = 0, last = start, revealStart = 0;
+  // frame budget: after a short warm-up, 40 frames are watched. Many late frames (a whole frame missed) or a slow
+  // draw switch to the lighter quality once; the animation itself stays the same.
+  let watched = 0, late = 0, cost = 0;
+  function budget(gap, ms) {
+    if (!hq || reduced || ++watched <= 12) return;
+    if (gap > 30) late++;
+    cost += ms;
+    if (watched === 52) { if (late > 10 || cost / 40 > 9) { hq = false; resize(); } else watched = 1e9; }
+  }
   function tick(now) {
     if (!canvas.isConnected) { stopSound(); return; }
     raf = requestAnimationFrame(tick);
     if (now < due - 3) return;
     due = now - due > STEP ? now + STEP : due + STEP;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const t = reduced ? DUR : (now - start) / 1000;
+    const gap = now - last, dt = Math.min(0.05, gap / 1000); last = now;
+    const t = reduced ? DUR : (now - start) / 1000, c0 = performance.now();
     if (splash.classList.contains('out')) {
       if (!revealStart) { revealStart = now; try { audio?.revealSound?.(audio.ac.currentTime); } catch { /* no sound */ } setTimeout(stopSound, 2600); }
       frame(t, dt, lin(0, REVEAL_MS, now - revealStart));
-      return;
-    }
-    frame(t, dt);
+    } else frame(t, dt);
+    budget(gap, performance.now() - c0);
   }
   raf = requestAnimationFrame(tick);
   // Test/preview hooks: render any moment and the reveal (used by the frame captures).
-  window.H1tTreeBoot = { renderAt: (t, reveal = 0) => { cancelAnimationFrame(raf); frame(t, 0, reveal); }, duration: DUR };
+  window.H1tTreeBoot = { renderAt: (t, reveal = 0) => { cancelAnimationFrame(raf); frame(t, 0, reveal); }, duration: DUR,
+    quality: (high) => { if (high !== undefined) { hq = !!high; resize(); } return hq ? 'high' : 'light'; } };
 })();
