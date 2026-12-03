@@ -1619,7 +1619,7 @@ const PRODUCT_VERSION = 'V1';
 bridge.version().then((v) => { state.version = v; });
 
 // Start-Animation (boot.css): einmal ganz durchlaufen lassen; Klick überspringt; spätestens nach 7 s weg.
-// boot-head.js selects the canvas boot animation (eye-boot.js) and sets its length.
+// boot-head.js selects the canvas boot animation (eye-boot.js, tree-boot.js in winter) and sets its length.
 let SPLASH_MIN = window.H1T_BOOT_MS || (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 600 : 4300);
 const splashStart = performance.now();
 let splashDone = false;
@@ -1638,7 +1638,7 @@ function hideSplash() {
     try { bridge.uiReady?.(); } catch { /* browser preview */ }
     // the code eye (eye-boot.js) opens slowly onto the app through the splash, so it stays a little longer
     const cls = document.documentElement.classList;
-    setTimeout(() => el?.remove(), cls.contains('eye-boot') ? 1900 : 800);
+    setTimeout(() => el?.remove(), cls.contains('eye-boot') ? 1900 : cls.contains('tree-boot') ? 1600 : 800);
   }, wait);
 }
 setTimeout(hideSplash, Math.max(7000, SPLASH_MIN + 1500));

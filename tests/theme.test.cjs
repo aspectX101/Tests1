@@ -98,15 +98,16 @@ function bootDesign(iso, store = {}) {
     localStorage: { getItem: (k) => (k in store ? store[k] : null), removeItem: () => {} },
     Date: class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } } };
   vm.runInNewContext(read('boot-head.js'), ctx);
-  return { classes: [...classes].filter((c) => c !== 'eye-boot').sort(), season: ctx.window.H1T_WINTER_SEASON };
+  return { classes: [...classes].filter((c) => !c.endsWith('-boot')).sort(), season: ctx.window.H1T_WINTER_SEASON, boot: [...classes].find((c) => c.endsWith('-boot')), ms: ctx.window.H1T_BOOT_MS };
 }
 test('winter season 1 Dec – 6 Jan: winter by default, a choice holds for the season, never outside it', () => {
-  assert.deepEqual(bootDesign('2026-12-02T12:00:00'), { classes: ['winter'], season: 2026 });
+  assert.deepEqual(bootDesign('2026-12-02T12:00:00'), { classes: ['winter'], season: 2026, boot: 'tree-boot', ms: 6000 });
   assert.deepEqual(bootDesign('2027-01-06T20:00:00').classes, ['winter']);
   assert.deepEqual(bootDesign('2026-12-24T12:00:00', { h1tWinterChoice: JSON.stringify({ season: 2026, theme: 'light' }) }).classes, ['light']);
   assert.deepEqual(bootDesign('2026-12-24T12:00:00', { h1tWinterChoice: JSON.stringify({ season: 2026, theme: 'dark' }), h1tTheme: 'light' }).classes, []);
   assert.deepEqual(bootDesign('2026-12-01T00:30:00', { h1tWinterChoice: JSON.stringify({ season: 2025, theme: 'dark' }) }).classes, ['winter'], 'last season does not count');
-  assert.deepEqual(bootDesign('2027-01-07T09:00:00', { h1tTheme: 'light' }), { classes: ['light'], season: null });
+  assert.deepEqual(bootDesign('2027-01-07T09:00:00', { h1tTheme: 'light' }), { classes: ['light'], season: null, boot: 'eye-boot', ms: 5800 });
+  assert.equal(bootDesign('2026-12-24T12:00:00', { h1tWinterChoice: JSON.stringify({ season: 2026, theme: 'dark' }) }).boot, 'eye-boot', 'the eye when another design was chosen');
   assert.deepEqual(bootDesign('2027-02-01T09:00:00', { h1tTheme: 'winter' }).classes, [], 'no winter outside the season');
   assert.deepEqual(bootDesign('2026-11-30T23:00:00').classes, []);
   assert.deepEqual(bootDesign('2026-12-05T10:00:00', { h1tWinterChoice: '{broken' }).classes, ['winter']);
@@ -119,4 +120,13 @@ test('winter design: no click effects, snow behind the interface only, sleigh an
   const app = read('app.js');
   assert.match(app, /const offeredThemes = \(\) => \(winterSeason\(\) === null \? \['dark', 'light'\] : THEMES\);/);
   assert.match(app, /store\.set\('h1tWinterChoice', JSON\.stringify\(\{ season: winterSeason\(\), theme: t \}\)\)/);
+});
+
+test('winter start animation: the code Christmas tree, wired like the eye and cleared over the app', () => {
+  const tree = read('tree-boot.js');
+  assert.match(tree, /if \(!document\.documentElement\.classList\.contains\('tree-boot'\)\) return;/);
+  assert.match(tree, /localStorage\.getItem\('h1tBootSound'\) === '0'/, 'sound switch respected');
+  assert.match(tree, /splash\.classList\.contains\('out'\)/, 'dissolves when the app is ready');
+  assert.match(read('index.html'), /<script src="eye-boot\.js"><\/script>\n  <script src="tree-boot\.js"><\/script>/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'app', 'renderer', 'boot.css'), 'utf8'), /html\.tree-boot \.splash\.boot\.out \{ background: transparent;/);
 });

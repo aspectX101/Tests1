@@ -49,7 +49,7 @@ test('the H1T logos are used for the opening animations, sidebar, dashboard and 
     assert.doesNotMatch(read(`app/renderer/${f}`), /halloween|hw-boot/i, f);
   }
   assert.match(index, /<script src="boot-head\.js"><\/script>/);
-  assert.match(read('app/renderer/boot-head.js'), /classList\.add\('eye-boot'\)/);
+  assert.match(read('app/renderer/boot-head.js'), /classList\.add\(theme === 'winter' \? 'tree-boot' : 'eye-boot'\)/);
   assert.match(read('app/renderer/app.js'), /window\.H1T_BOOT_START \?\? splashStart/);
   assert.match(read('app/renderer/mono.css'), /\.h1t-dash-hero:after \{ display: none !important; \}/);
   const ico = fs.readFileSync(path.join(__dirname, '..', 'build/icon.ico'));

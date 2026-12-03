@@ -111,3 +111,8 @@ html.eye-boot .splash.boot { background: #000; }
 /* The code eye ends by opening wide and showing the tweaker through it: the canvas cuts the hole, so the splash
    itself must stay put and see-through instead of fading. */
 html.eye-boot .splash.boot.out { background: transparent; opacity: 1; transform: none; filter: none; transition: none; }
+/* Winter: the code Christmas tree (tree-boot.js) dissolves into snow over the app; the canvas clears itself. */
+html.tree-boot .splash.boot > :not(.tree-boot-canvas) { display: none !important; }
+html.tree-boot .splash.boot { background: #03070f; }
+.tree-boot-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+html.tree-boot .splash.boot.out { background: transparent; opacity: 1; transform: none; filter: none; transition: none; }
