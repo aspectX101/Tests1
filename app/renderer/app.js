@@ -811,7 +811,7 @@ function renderResolution() {
 }
 
 const SET_TEXT = {
-  de: { account: 'H1T.CC Account', accountDesc: 'Lizenz, verknüpfter PC, Profil und Datenschutz.', details: 'Details', support: 'Support', supportDesc: 'Hilfe, Tickets und Customer Area. Der Support-Bericht fasst Systeminfos und Fehlerprotokolle in einer Datei für den Support zusammen.', report: 'Support-Bericht exportieren', reportDone: 'Support-Bericht gespeichert. Schick die Datei an den Support.', open: 'Öffnen',
+  de: { account: 'H1T.CC Account', accountDesc: 'Lizenz, verknüpfter PC, Profil und Datenschutz.', details: 'Details', support: 'Support', supportDesc: 'Hilfe, Tickets und Kundenbereich. Der Support-Bericht fasst Systeminfos und Fehlerprotokolle in einer Datei für den Support zusammen.', report: 'Support-Bericht exportieren', reportDone: 'Support-Bericht gespeichert. Schick die Datei an den Support.', open: 'Öffnen',
     sys: 'Systeminfo', cpu: 'CPU', gpu: 'GPU', ram: 'RAM', os: 'Windows',
     spotify: 'Spotify', spotifyDesc: 'Zeigt den laufenden Song aus der Spotify-Desktop-App im Dashboard und steuert ihn (Windows-Medienwiedergabe, kein Login nötig).', spotifyShow: 'Im Dashboard anzeigen', spotifyOpen: 'Spotify öffnen',
     boot: 'Startanimation', bootDesc: 'Sound der Startanimation – komplett im Tweaker erzeugt.', bootSound: 'Sound',
@@ -823,7 +823,7 @@ const SET_TEXT = {
     boot: 'Startup animation', bootDesc: 'Sound for the startup animation – generated entirely inside the tweaker.', bootSound: 'Sound',
     design: 'Design', designDesc: 'Dark or light – for the whole interface. The design button at the top right steps through them in turn (Dark → Light → Winter). From 1 Dec to 6 Jan the tweaker starts in the winter design; your choice then holds until the season ends.', dark: 'Dark', light: 'Light', winterTheme: 'Winter', themeNext: 'Click: next is',
     reloadTitle: 'Reload data', on: 'On', off: 'Off' },
-  it: { account: 'Account H1T.CC', accountDesc: 'Licenza, PC collegato, profilo e privacy.', details: 'Dettagli', support: 'Supporto', supportDesc: 'Aiuto, ticket e Customer Area. Il report di supporto raccoglie info di sistema e log degli errori in un unico file per il supporto.', report: 'Esporta report di supporto', reportDone: 'Report di supporto salvato. Invia il file al supporto.', open: 'Apri',
+  it: { account: 'Account H1T.CC', accountDesc: 'Licenza, PC collegato, profilo e privacy.', details: 'Dettagli', support: 'Supporto', supportDesc: 'Aiuto, ticket e area clienti. Il report di supporto raccoglie info di sistema e log degli errori in un unico file per il supporto.', report: 'Esporta report di supporto', reportDone: 'Report di supporto salvato. Invia il file al supporto.', open: 'Apri',
     sys: 'Info di sistema', cpu: 'CPU', gpu: 'GPU', ram: 'RAM', os: 'Windows',
     spotify: 'Spotify', spotifyDesc: 'Mostra e controlla nel dashboard il brano dell’app desktop di Spotify (sessione multimediale di Windows, nessun login).', spotifyShow: 'Mostra nel dashboard', spotifyOpen: 'Apri Spotify',
     boot: 'Animazione di avvio', bootDesc: 'Audio dell’animazione di avvio – generato interamente nel tweaker.', bootSound: 'Audio',

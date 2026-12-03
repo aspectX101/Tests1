@@ -19,6 +19,7 @@ Oberfläche dreisprachig (de/en/it, `app/renderer/i18n.js`) – neue Texte immer
 - Jede Systemänderung umkehrbar: vorher sichern, bei Teilfehler zurückdrehen. FiveM muss bei Datei-Änderungen geschlossen sein.
 - Die Oberfläche gibt nie Pfade/Skripte ans Backend; Dateipfade nur aus nativen Dialogen im Hauptprozess.
 - Mod Manager installiert nie ausführbare Dateien (.exe/.dll/.asi/Skripte). Soundpacks gehen in `<GTA V>\x64\audio\sfx` (`gta:`-Ziele).
+- Fällt beim Arbeiten ein kleiner Mangel auf (unübersetzte Texte, Überlappungen, Darstellungsfehler), ihn direkt mit beheben, statt nur nachzufragen (Vorgabe des Nutzers, 03.12.2026). Größere oder riskante Änderungen weiterhin vorher abstimmen.
 - Design: Schwarz, dunkles Waldgrün `#2d6a4f`, Weiß; feine grüne Verlaufslinien. Rot bleibt Fehlern, destruktiven Aktionen und hohen Risiken vorbehalten. Animationen respektieren `prefers-reduced-motion`.
 
 ## Angezeigte Version: V1 (Vorgabe des Nutzers, 29.10.2026)
