@@ -132,3 +132,10 @@ test('winter start animation: the code Christmas tree, wired like the eye and cl
   assert.match(read('index.html'), /<script src="eye-boot\.js"><\/script>\r?\n  <script src="tree-boot\.js"><\/script>/);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'app', 'renderer', 'boot.css'), 'utf8'), /html\.tree-boot \.splash\.boot\.out \{ background: transparent;/);
 });
+
+test('winter design: the language and account menus open above the frosted cards and the fairy lights', () => {
+  const css = read('winter.css');
+  assert.match(css, /html\.winter body \.titlebar \{ z-index: 5; \}/);
+  assert.match(css, /html\.winter body \.app:has\(\.h1t-langpick\.open, \.h1t-acc\.open\) \{ z-index: 31; \}/);
+  assert.match(css, /\.ws-lights \{ position: fixed; z-index: 30;/, 'lights stay below an app with an open menu');
+});
