@@ -157,3 +157,12 @@ test('winter design: fairy lights swing and change pattern; the Spotify cover is
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="144" height="164"/);
   assert.doesNotMatch(svg, /<script|href=|url\((?!#)/i, 'a plain picture, nothing loaded');
 });
+
+test('winter logo: cropped tight and shown wider so its flatter mark looks as big as the normal one', () => {
+  const b = fs.readFileSync(path.join(__dirname, '..', 'app', 'renderer', 'assets', 'h1t-logo-winter.png'));
+  assert.equal(b.subarray(1, 4).toString(), 'PNG');
+  assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [756, 326]);
+  const css = read('winter.css');
+  assert.match(css, /html\.winter body \.brand > \.brand-logo \{ content: url\("assets\/h1t-logo-winter\.png"\); width: 100%; max-width: 228px;/);
+  assert.match(css, /html\.winter body \.collapsed \.brand > \.brand-logo \{ width: 54px; \}/, 'the collapsed sidebar keeps a small mark');
+});

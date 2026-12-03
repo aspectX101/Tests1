@@ -62,7 +62,10 @@ html.winter body .spotify-card [data-song] { text-shadow: 0 0 12px rgba(170, 215
 html.winter body .spotify-card::after { content: ""; position: absolute; inset: auto; left: calc(50% + 7.2px); top: 193px; width: 3.2px; height: 4.4px; padding: 0;
   border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: #eaf5ff; box-shadow: 0 0 4px rgba(200, 230, 255, .9); -webkit-mask: none; mask: none;
   transform-origin: 50% 0; animation: ws-drip 6s ease-in infinite 2s; opacity: 0; }
-html.winter body .brand > .brand-logo { content: url("assets/h1t-logo-winter.png"); filter: drop-shadow(0 6px 18px rgba(120, 170, 255, .35)); }
+/* The winter mark is flatter (snow on top, icicles): cropped tight and shown a little wider, so the letters look
+   as big as in the normal logo. */
+html.winter body .brand > .brand-logo { content: url("assets/h1t-logo-winter.png"); width: 100%; max-width: 228px; filter: drop-shadow(0 6px 18px rgba(120, 170, 255, .35)); }
+html.winter body .collapsed .brand > .brand-logo { width: 54px; }
 html.winter body :is(.pill.light, .opt-v2 #opt-start:not(:disabled), .opt-v2 .opt-go:not(:disabled), .db-v2 #db-start:not(:disabled), #color-save, .h1t-restart-pill, .seg button.active, .spotify-card .media-play) {
   background: linear-gradient(180deg, #ffffff 0%, #e6efff 55%, #c9dcfb 100%) !important; color: #0a1428 !important; border: 1px solid #ffffff !important;
   box-shadow: 0 0 18px rgba(150, 200, 255, .28), inset 0 1px 0 #fff !important; }
