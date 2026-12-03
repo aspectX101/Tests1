@@ -25,14 +25,16 @@ test('the start animation is white from the first paint when light is chosen', (
   assert.ok(html.indexOf('boot-head.js') < html.indexOf('<body'), 'runs in <head>');
 });
 
-test('sun button and Settings > Design switch and remember it, texts in three languages', () => {
+test('design button (dark → light → winter) and Settings > Design switch and remember it, texts in three languages', () => {
   const app = read('app.js');
-  assert.match(app, /if \(e\.target\.closest\('#h1t-theme'\)\) \{ setTheme\(themeName\(\) === 'dark' \? 'light' : 'dark'\); return; \}/);
+  assert.match(app, /if \(e\.target\.closest\('#h1t-theme'\)\) \{ setTheme\(nextTheme\(\)\); return; \}/);
+  assert.match(app, /const nextTheme = \(\) => \{ const list = offeredThemes\(\); return list\[\(list\.indexOf\(themeName\(\)\) \+ 1\) % list\.length\]; \};/);
+  for (const k of ['dark', 'light', 'winter']) assert.match(app, new RegExp(`\\b${k}: '<svg viewBox="0 0 24 24" aria-hidden="true">`), `${k} icon`);
   assert.match(app, /const THEMES = \['dark', 'light', 'winter'\];/);
   assert.match(app, /store\.set\('h1tTheme', t\);/);
   assert.match(app, /card\('design', s\.design/);
   const texts = app.slice(app.indexOf('const SET_TEXT = {'), app.indexOf('const SET_ICONS'));
-  for (const k of ['design', 'designDesc', 'dark', 'light', 'winterTheme', 'toLight', 'toDark']) assert.equal((texts.match(new RegExp(`\\b${k}: '`, 'g')) || []).length, 3, k);
+  for (const k of ['design', 'designDesc', 'dark', 'light', 'winterTheme', 'themeNext']) assert.equal((texts.match(new RegExp(`\\b${k}: '`, 'g')) || []).length, 3, k);
 });
 
 test('the white logo has the same canvas as the dark one, so switching never moves or resizes it', () => {
