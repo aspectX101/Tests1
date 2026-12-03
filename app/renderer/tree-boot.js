@@ -1,19 +1,21 @@
 'use strict';
-// H1T.CC boot animation for the winter design (about 6 s, canvas, 60 fps): a Christmas tree made of code.
-//   1 Night     – starry sky, falling snow, a disc of white code (the snow on the ground) fades in
-//   2 Grow      – a trunk of code rises, then the tree builds itself from the bottom up: a slowly turning 3D cone of
-//                 green code with bright spiral bands (front glyphs bright, the back dim)
-//   3 Decorate  – baubles light up one by one (gold, ice blue, violet, warm white), a golden star appears on top
-//   4 Into app  – as soon as the tweaker is ready, the tree dissolves into snow that drifts up and away and the
-//                 winter dashboard shows through (the canvas clears itself). If the app needs longer, the tree keeps turning.
-// The glyphs are pre-rendered once into an atlas; each frame only copies them with their brightness.
-// Active only when <html> has .tree-boot (boot-head.js picks it in the winter design and sets H1T_BOOT_MS).
+// H1T.CC boot animation for the winter design (about 6 s, canvas, 60 fps): a Christmas tree rendered as a grid of code,
+// like a 3D model drawn in a terminal.
+//   1 Night     – starry sky, falling snow, a disc of white code (the snow on the ground) and a trunk fade in
+//   2 Grow      – the tree prints itself row by row from the bottom up, a bright line at the front of the growth.
+//                 Four tiers of branches, each wider at the bottom with a curved, drooping edge and a shadow under the
+//                 tier above; light from the upper left, glowing edges, and branch strands that slide across as it turns.
+//   3 Decorate  – baubles of coloured code light up one by one, then a star of golden code appears on top
+//   4 Into app  – as soon as the tweaker is ready, every cell drifts up like snow and the winter dashboard shows through
+//                 (the canvas clears itself). If the app needs longer, the tree keeps turning.
+// The 3D shape is projected onto the character grid once; each frame only shades the cells and copies pre-rendered
+// glyphs. Active only when <html> has .tree-boot (boot-head.js picks it in the winter design and sets H1T_BOOT_MS).
 (() => {
   if (!document.documentElement.classList.contains('tree-boot')) return;
   const splash = document.getElementById('splash');
   if (!splash) return;
   const W = 1280, H = 720, DUR = 6.0;
-  const T_DISC = 0.15, T_TRUNK = 0.55, T_GROW = 0.95, T_GROWN = 3.35, T_BAUBLE = 3.2, T_STAR = 4.35;
+  const T_DISC = 0.15, T_TRUNK = 0.5, T_GROW = 0.9, T_GROWN = 3.4, T_BAUBLE = 3.2, T_STAR = 4.3;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = document.createElement('canvas');
   canvas.className = 'tree-boot-canvas'; canvas.setAttribute('aria-hidden', 'true');
@@ -29,139 +31,166 @@
 
   // the tweaker's own vocabulary, read as one endless stream of characters
   const TEXT = ['Set-ItemProperty', 'HKLM:\\SYSTEM', 'Win32PrioritySeparation', 'NetworkThrottlingIndex', 'Invoke-Tweak', 'GameDVR_Enabled',
-    'HwSchMode', 'TcpAckFrequency', 'powercfg /setactive', 'fivem.exe', 'Restore-Backup', 'SafeMode.ps1', '{"ok":true}', 'H1T.CC',
-    'tweak.apply()', 'backup.create()', 'MMCSS', 'Priority = 6', 'Get-TweakerCatalog', 'license.verify()', 'const fps = 60'].join(' · ');
-  const CHARS = [...new Set(TEXT.replace(/\s/g, ''))];
+    'HwSchMode', 'TcpAckFrequency', 'powercfg/setactive', 'fivem.exe', 'Restore-Backup', 'SafeMode.ps1', '{"ok":true}', 'H1T.CC',
+    'tweak.apply()', 'backup.create()', 'MMCSS', 'Priority=6', 'Get-TweakerCatalog', 'license.verify()', 'const_fps=60'].join(';');
+  const CHARS = [...new Set(TEXT + '.:-*#@%&8+=')];
 
-  // ---------- glyph atlas: every character in white at three sizes ----------
-  const SIZES = [10, 12, 14];
+  // ---------- glyph atlas: every character once, in white ----------
+  const CW = 6, CH = 9, FONT = '700 10px Consolas, "Cascadia Mono", monospace';
   const atlas = document.createElement('canvas'), glyph = new Map();
   (() => {
-    const cellW = 13, cellH = 19; atlas.width = cellW * CHARS.length; atlas.height = cellH * SIZES.length;
-    const g = atlas.getContext('2d'); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center';
-    SIZES.forEach((size, si) => {
-      g.font = `600 ${size}px Consolas, "Cascadia Mono", monospace`;
-      CHARS.forEach((c, ci) => { g.fillText(c, ci * cellW + cellW / 2, si * cellH + cellH / 2); glyph.set(`${si}:${c}`, [ci * cellW, si * cellH, cellW, cellH]); });
-    });
+    const cw = 8, chh = 12; atlas.width = cw * CHARS.length; atlas.height = chh;
+    const g = atlas.getContext('2d'); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = FONT;
+    CHARS.forEach((c, i) => { g.fillText(c, i * cw + cw / 2, chh / 2); glyph.set(c, i * cw); });
   })();
-  const sizeIndex = (px) => (px < 11 ? 0 : px < 13 ? 1 : 2);
+  function put(g, c, x, y, a) {
+    const gx = glyph.get(c) ?? 0; g.globalAlpha = a; g.drawImage(atlas, gx, 0, 8, 12, x - 4, y - 6, 8, 12);
+  }
 
-  // ---------- the tree: rows of glyphs around a cone ----------
-  const CX = W / 2, BASE = 570, HT = 410, R = 196, TILT = 0.27, ROWS = 50;
+  // ---------- the tree, projected onto the character grid once ----------
+  const CX = W / 2, BASE = 586, HT = 452, R = 236, TILT = 0.24;
+  // tiers: bottom height b, top height t (0 = ground, 1 = tip), radius at the bottom (share of R), radius at the top
+  const TIERS = [[0, 0.4, 1, 0.42], [0.3, 0.63, 0.8, 0.32], [0.52, 0.83, 0.6, 0.22], [0.73, 1, 0.38, 0]];
+  const cells = new Map(); // "col,row" -> front-most surface sample
+  for (let k = 0; k < TIERS.length; k++) {
+    const [b, t, rb, rt] = TIERS[k];
+    for (let i = 0; i <= 220; i++) {
+      const f = i / 220, h = b + (t - b) * f, r = R * (rb + (rt - rb) * f), yc = BASE - h * HT;
+      for (let j = 0; j <= 260; j++) {
+        const a = -Math.PI / 2 + (Math.PI * j) / 260, z = Math.cos(a);
+        // the lower edge of each tier droops a little (branch tips bending down)
+        const droop = (1 - f) * (1 - f) * 10 * (0.6 + 0.4 * z);
+        const x = CX + r * Math.sin(a), y = yc + r * TILT * z + droop;
+        const col = Math.round((x - CX) / CW), row = Math.round((BASE - y) / CH), key = `${col},${row}`;
+        const depth = z * r + k * 0.01, prev = cells.get(key);
+        if (!prev || depth > prev.depth) cells.set(key, { col, row, depth, a, h, f, k, z });
+      }
+    }
+  }
   let cursor = 0;
-  const nextChars = (n) => { let s = ''; for (let i = 0; i < n; i++) { s += TEXT[cursor % TEXT.length]; cursor++; } return s.replace(/\s/g, '·'); };
-  const rows = [];
-  for (let i = 0; i < ROWS; i++) {
-    const h = (i + 0.5) / ROWS, r = R * Math.pow(1 - h, 1.02) + 4, n = Math.max(3, Math.round((TAU * r) / 9.4));
-    const px = 10 + 5 * (1 - h), si = sizeIndex(px), text = nextChars(n), off = rnd() * TAU;
-    rows.push({ h, r, n, si, text, off, jit: Array.from({ length: n }, () => rnd()) });
+  const tree = [...cells.values()].sort((p, q) => q.row - p.row || p.col - q.col).map((c) => {
+    const ch = TEXT[cursor++ % TEXT.length];
+    return { x: CX + c.col * CW, y: BASE - c.row * CH, a: c.a, h: c.h, f: c.f, k: c.k, ch, jit: rnd(), tw: rnd() * TAU };
+  });
+  const L = [-0.55, 0.55, 0.63]; // light from the upper left, in front
+  function shade(c, spin) {
+    const th = c.a + spin, sa = Math.sin(c.a), ca = Math.cos(c.a);
+    const lam = Math.max(0, sa * L[0] + 0.45 * L[1] + ca * L[2]);
+    // branch strands: wide bright ridges with dark gaps that slide across as the tree turns
+    const strands = Math.pow(0.5 + 0.5 * Math.cos(th * 7 + c.f * 2.2 + c.k * 1.7), 1.6);
+    const rim = ss(0.78, 1, Math.abs(sa));
+    const shadow = 0.3 + 0.7 * ss(0, 0.28, c.f); // dark under the tier above
+    const tips = ss(0.86, 1, c.f) * 0.35;          // the drooping lower edge of each tier catches the light
+    return clamp((0.45 + 0.55 * lam) * (0.25 + 0.75 * strands) * shadow + rim * 0.4 + tips, 0, 1.15);
   }
-  // baubles: fixed spots on the cone, lit one by one
-  const BAUBLE_COLORS = ['#ffd166', '#9fd4ff', '#c99bff', '#fff1d0', '#7ee0b0'];
+  // baubles: fixed spots on the tree that turn with it, lit one by one
+  const BAUBLE_COLORS = ['#ffd166', '#7fcfff', '#ff6ad5', '#b58cff', '#fff1d0', '#ffb347'];
   const baubles = [];
-  for (let k = 0; k < 40; k++) {
-    const i = 3 + Math.floor(rnd() * (ROWS - 7)), row = rows[i];
-    baubles.push({ i, theta: rnd() * TAU, color: BAUBLE_COLORS[k % BAUBLE_COLORS.length], t: T_BAUBLE + rnd() * 1.1, size: 8 + rnd() * 3.5 * (1 - row.h) });
+  for (let n = 0; n < 30; n++) {
+    const k = n % 4 === 3 ? 3 : n % 3, [b, t, rb, rt] = TIERS[k], f = 0.35 + rnd() * 0.6;
+    baubles.push({ k, h: b + (t - b) * f, r: R * (rb + (rt - rb) * f), theta: rnd() * TAU, color: BAUBLE_COLORS[n % BAUBLE_COLORS.length], t: T_BAUBLE + rnd() * 1.0 });
   }
-  baubles.sort((a, b) => a.t - b.t);
-  const glow = (color, r) => { const c = document.createElement('canvas'); c.width = c.height = r * 2; const g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, color); gr.addColorStop(0.35, color + 'aa'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); return c; };
+  baubles.sort((p, q) => p.t - q.t);
+  const glow = (color, r) => { const c = document.createElement('canvas'); c.width = c.height = r * 2; const g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, color); gr.addColorStop(0.35, color + '99'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); return c; };
   const baubleGlow = new Map(BAUBLE_COLORS.map((c) => [c, glow(c, 24)]));
   const starGlow = glow('#ffd166', 80);
+  // the star: cells inside a five-pointed star of golden code
+  const STAR_Y = BASE - HT - 30, star = [];
+  (() => {
+    const pts = []; for (let k = 0; k < 10; k++) { const rr = k % 2 ? 15 : 38, an = -Math.PI / 2 + (k * Math.PI) / 5; pts.push([Math.cos(an) * rr, Math.sin(an) * rr * 1.05]); }
+    const inside = (x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    for (let row = -5; row <= 5; row++) for (let col = -8; col <= 8; col++) {
+      const x = col * CW, y = row * CH;
+      if (inside(x, y)) star.push({ x: CX + x, y: STAR_Y + y, edge: !inside(x - CW, y) || !inside(x + CW, y) || !inside(x, y - CH) || !inside(x, y + CH), ch: '*#@'[(row + col + 9) % 3] });
+    }
+  })();
 
-  // ---------- sky, snow on the ground, falling snow ----------
+  // ---------- sky, snow on the ground, trunk, falling snow ----------
   const sky = document.createElement('canvas'); sky.width = W; sky.height = H;
   (() => {
     const g = sky.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, '#03070f'); gr.addColorStop(0.55, '#07112a'); gr.addColorStop(1, '#122650');
+    gr.addColorStop(0, '#02050c'); gr.addColorStop(0.6, '#061026'); gr.addColorStop(1, '#0e2048');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 260; i++) { g.globalAlpha = 0.2 + rnd() * 0.7; g.fillStyle = '#eef4ff'; g.beginPath(); g.arc(rnd() * W, rnd() * H * 0.8, 0.4 + rnd() * 1.1, 0, TAU); g.fill(); }
+    for (let i = 0; i < 280; i++) { g.globalAlpha = 0.2 + rnd() * 0.7; g.fillStyle = '#eef4ff'; g.beginPath(); g.arc(rnd() * W, rnd() * H * 0.85, 0.4 + rnd() * 1.1, 0, TAU); g.fill(); }
   })();
-  const disc = []; // glyphs of the snow disc under the tree
-  for (let i = 0; i < 420; i++) {
-    const a = rnd() * TAU, d = Math.sqrt(rnd()), rx = 250 * d, ry = 62 * d;
-    disc.push({ x: CX + Math.cos(a) * rx, y: BASE + 26 + Math.sin(a) * ry, c: TEXT[(i * 7) % TEXT.length].replace(/\s/, '*'), a: 0.35 + 0.65 * (1 - d * 0.6), tw: rnd() * TAU });
+  const disc = [];
+  for (let row = -8; row <= 8; row++) for (let col = -48; col <= 48; col++) {
+    const x = col * CW, y = row * CH, d = (x / 285) ** 2 + (y / 66) ** 2;
+    // cells behind the tree stay empty: the lowest branches cover the snow
+    if (d <= 1 && rnd() > d * 0.45 && !cells.has(`${col},${Math.round((BASE - (BASE + 20 + y)) / CH)}`)) disc.push({ x: CX + x, y: BASE + 20 + y, ch: d < 0.45 ? '#%@*'[(col + row + 48) % 4] : TEXT[(col * 7 + row * 13 + 400) % TEXT.length], a: 0.6 + 0.4 * (1 - d), tw: rnd() * TAU, jit: rnd() });
   }
   const trunk = [];
-  for (let y = 0; y < 5; y++) for (let x = -2; x <= 2; x++) trunk.push({ x: CX + x * 7, y: BASE + 8 - y * 9, c: '#' });
-  const snow = Array.from({ length: 140 }, () => ({ x: rnd() * W, y: rnd() * H, r: 0.6 + rnd() * 1.6, v: 14 + rnd() * 26, p: rnd() * TAU }));
+  for (let row = 0; row < 7; row++) for (let col = -3; col <= 3; col++) trunk.push({ x: CX + col * CW, y: BASE + 14 - row * CH, ch: '#' });
+  const snow = Array.from({ length: 140 }, () => ({ x: rnd() * W, y: rnd() * H, r: 0.6 + rnd() * 1.5, v: 14 + rnd() * 24, p: rnd() * TAU }));
 
   // ---------- drawing ----------
   const treeLayer = document.createElement('canvas'), tl = treeLayer.getContext('2d');
   const bloom = document.createElement('canvas'), bl = bloom.getContext('2d');
-  function put(g, si, c, x, y, a) {
-    const cell = glyph.get(`${si}:${c}`) || glyph.get(`${si}:*`) || glyph.get(`${si}:${CHARS[0]}`);
-    g.globalAlpha = a; g.drawImage(atlas, cell[0], cell[1], cell[2], cell[3], x - cell[2] / 2, y - cell[3] / 2, cell[2], cell[3]);
-  }
   function drawTree(t, grow, dissolve) {
-    tl.setTransform(1, 0, 0, 1, 0, 0); tl.clearRect(0, 0, treeLayer.width, treeLayer.height); tl.setTransform(fitS, 0, 0, fitS, fitX, fitY);
-    const spin = t * 0.85;
-    // back half first (dim), then the front
-    for (const front of [false, true]) {
-      for (let i = 0; i < ROWS; i++) {
-        const row = rows[i];
-        if (row.h > grow) break;
-        const fresh = clamp((grow - row.h) * 14, 0, 1), yc = BASE - row.h * HT;
-        for (let j = 0; j < row.n; j++) {
-          const a = (j / row.n) * TAU + row.off + spin, z = Math.cos(a);
-          if ((z >= 0) !== front) continue;
-          let x = CX + row.r * Math.sin(a), y = yc + row.r * TILT * z;
-          const band = 0.5 + 0.5 * Math.sin((j / row.n) * TAU * 3 - row.h * 16 + row.off * 0.2);
-          let alpha = (0.22 + 0.78 * ((z + 1) / 2)) * (0.5 + 0.5 * band) * (0.4 + 0.6 * fresh);
-          if (dissolve > 0) {
-            const k = clamp(dissolve * 1.6 - row.jit[j] * 0.6, 0, 1);
-            x += (row.jit[j] - 0.5) * 160 * k; y -= (120 + 260 * row.jit[j]) * k * k; alpha *= 1 - k;
-          }
-          if (alpha > 0.02) put(tl, row.si, row.text[j], x, y, alpha);
-        }
-      }
+    tl.setTransform(1, 0, 0, 1, 0, 0); tl.globalCompositeOperation = 'source-over'; tl.clearRect(0, 0, treeLayer.width, treeLayer.height);
+    tl.setTransform(fitS, 0, 0, fitS, fitX, fitY);
+    const spin = t * 0.75, bright = [];
+    for (const c of tree) {
+      const ahead = grow - c.h; if (ahead < -0.04 * c.jit) continue;
+      let b = shade(c, spin);
+      const front = ahead < 0.035; // the printing line at the front of the growth
+      let x = c.x, y = c.y, a = clamp(0.12 + b, 0.12, 1);
+      if (dissolve > 0) { const k = clamp(dissolve * 1.7 - c.jit * 0.7, 0, 1); x += (c.jit - 0.5) * 140 * k; y -= (110 + 280 * c.jit) * k * k; a *= 1 - k; b *= 1 - k; }
+      if (a < 0.03) continue;
+      // the brightness also picks the character: dots in the dark, code in between, dense blocks in the light
+      const ch = b < 0.28 ? '.:-'[(c.jit * 3) | 0] : b > 0.72 ? '#%@&8'[(c.jit * 5) | 0] : c.ch;
+      put(tl, ch, x, y, a);
+      if (front || b > 0.92) bright.push([ch, x, y, front ? 0.95 : (b - 0.92) * 3]);
     }
-    // colour the tree: deep green at the bottom, bright mint at the top
+    // colour: deep pine green at the bottom, fresh green at the top
     tl.setTransform(1, 0, 0, 1, 0, 0); tl.globalAlpha = 1; tl.globalCompositeOperation = 'source-in';
     const gr = tl.createLinearGradient(0, fitY + (BASE - HT) * fitS, 0, fitY + BASE * fitS);
-    gr.addColorStop(0, '#eaffef'); gr.addColorStop(0.3, '#7cf5a6'); gr.addColorStop(1, '#27c46a');
+    gr.addColorStop(0, '#c8ffd4'); gr.addColorStop(0.3, '#5cf08a'); gr.addColorStop(1, '#22c25c');
     tl.fillStyle = gr; tl.fillRect(0, 0, treeLayer.width, treeLayer.height); tl.globalCompositeOperation = 'source-over';
+    // glowing edges and the printing line in near-white on top
+    tl.setTransform(fitS, 0, 0, fitS, fitX, fitY);
+    for (const [ch, x, y, a] of bright) put(tl, ch, x, y, Math.min(1, a) * 0.85);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(treeLayer, 0, 0);
-    // glow: the tree scaled down and back up, added on top
     bl.clearRect(0, 0, bloom.width, bloom.height); bl.drawImage(treeLayer, 0, 0, bloom.width, bloom.height);
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.setTransform(fitS, 0, 0, fitS, fitX, fitY);
-    // baubles on the front of the turning cone
-    for (const b of baubles) {
-      const on = ss(b.t, b.t + 0.25, t); if (on <= 0) break;
-      const row = rows[b.i]; if (row.h > grow) continue;
-      const a = b.theta + spin, z = Math.cos(a); if (z < -0.15) continue;
-      let x = CX + row.r * Math.sin(a), y = BASE - row.h * HT + row.r * TILT * z, al = on * (0.45 + 0.55 * (z + 0.15) / 1.15);
+    // baubles: small clusters of coloured code on the front of the turning tree
+    for (const bb of baubles) {
+      const on = ss(bb.t, bb.t + 0.25, t); if (on <= 0) break;
+      if (bb.h > grow) continue;
+      const a = bb.theta + spin, z = Math.cos(a); if (z < 0.05) continue;
+      const sx = Math.round((bb.r * Math.sin(a)) / CW), sy = Math.round((bb.h * HT - bb.r * TILT * z) / CH);
+      let x = CX + sx * CW, y = BASE - sy * CH, al = on * (0.4 + 0.6 * z);
       if (dissolve > 0) { const k = clamp(dissolve * 1.5 - 0.1, 0, 1); y -= 240 * k * k; al *= 1 - k; }
-      const twinkle = 0.85 + 0.15 * Math.sin(t * 6 + b.theta * 5), s = b.size * (0.6 + 0.4 * on) * twinkle;
-      ctx.globalAlpha = al; ctx.drawImage(baubleGlow.get(b.color), x - s * 2.6, y - s * 2.6, s * 5.2, s * 5.2);
-      ctx.globalAlpha = al; ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(x, y, s * 0.5, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(x - s * 0.17, y - s * 0.17, s * 0.15, 0, TAU); ctx.fill();
+      const tw = 0.8 + 0.2 * Math.sin(t * 6 + bb.theta * 5);
+      ctx.globalAlpha = al * tw * 0.9; ctx.drawImage(baubleGlow.get(bb.color), x - 18, y - 18, 36, 36);
+      ctx.globalAlpha = al; ctx.fillStyle = bb.color; ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [dx, dy] of [[0, 0], [CW, 0], [0, CH], [CW, CH]]) ctx.fillText('@', x + dx - CW / 2, y + dy - CH / 2);
     }
     ctx.globalAlpha = 1;
   }
   function drawStar(t, dissolve) {
-    const on = ss(T_STAR, T_STAR + 0.35, t); if (on <= 0) return;
-    const x = CX, y = BASE - HT - 22 - dissolve * dissolve * 260, a = on * (1 - dissolve);
-    const pulse = 1 + 0.08 * Math.sin(t * 4), flash = Math.exp(-(((t - T_STAR - 0.18) / 0.12) ** 2));
-    ctx.globalAlpha = a * (0.55 + 0.45 * flash); const gs = 44 * pulse * (1 + flash * 1.2); ctx.drawImage(starGlow, x - gs, y - gs, gs * 2, gs * 2);
-    ctx.globalAlpha = a; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 0.8) * 0.06); ctx.scale(on * pulse, on * pulse);
-    ctx.beginPath();
-    for (let k = 0; k < 10; k++) { const rr = k % 2 ? 7.5 : 18, an = -Math.PI / 2 + (k * Math.PI) / 5; ctx[k ? 'lineTo' : 'moveTo'](Math.cos(an) * rr, Math.sin(an) * rr); }
-    ctx.closePath(); const sg = ctx.createLinearGradient(0, -18, 0, 18); sg.addColorStop(0, '#fff6d6'); sg.addColorStop(1, '#ffc23d'); ctx.fillStyle = sg; ctx.fill();
-    ctx.restore(); ctx.globalAlpha = 1;
+    const on = ss(T_STAR, T_STAR + 0.3, t); if (on <= 0) return;
+    const lift = dissolve * dissolve * 260, a = on * (1 - dissolve), flash = Math.exp(-(((t - T_STAR - 0.15) / 0.12) ** 2)), pulse = 1 + 0.06 * Math.sin(t * 4);
+    ctx.globalAlpha = a * (0.6 + 0.4 * flash); const gs = 50 * pulse * (1 + flash); ctx.drawImage(starGlow, CX - gs, STAR_Y - lift - gs, gs * 2, gs * 2);
+    ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const shown = Math.ceil(star.length * on);
+    for (let i = 0; i < shown; i++) { const s = star[i]; ctx.globalAlpha = a; ctx.fillStyle = s.edge ? '#fff6d6' : '#ffc93d'; ctx.fillText(s.ch, s.x, s.y - lift); }
+    ctx.globalAlpha = 1;
   }
-  function drawGround(t, dissolve) {
-    const on = ss(T_DISC, T_DISC + 0.5, t) * (1 - ss(0.2, 0.9, dissolve));
-    if (on <= 0) return;
-    ctx.fillStyle = '#eef4ff';
-    for (const d of disc) { put(ctx, 0, d.c, d.x, d.y, on * d.a * (0.75 + 0.25 * Math.sin(t * 2.4 + d.tw))); }
-    // the trunk
-    // the trunk rises first and fades once the branches cover it
-    const tr = ss(T_TRUNK, T_TRUNK + 0.4, t) * (1 - ss(T_GROW + 0.3, T_GROW + 0.9, t)) * (1 - dissolve);
+  function drawGround(t, grow, dissolve) {
+    const on = ss(T_DISC, T_DISC + 0.5, t);
+    for (const d of disc) {
+      let y = d.y, a = on * d.a * (0.75 + 0.25 * Math.sin(t * 2.2 + d.tw));
+      if (dissolve > 0) { const k = clamp(dissolve * 1.6 - d.jit * 0.6, 0, 1); y -= 60 * k; a *= 1 - k; }
+      if (a > 0.03) put(ctx, d.ch, d.x, y, a);
+    }
+    // the trunk: it rises first and fades as the lowest branches grow over it
+    const tr = ss(T_TRUNK, T_TRUNK + 0.4, t) * (1 - ss(0.02, 0.12, grow)) * (1 - dissolve);
     if (tr > 0) {
-      ctx.globalAlpha = tr; ctx.fillStyle = '#8a5a2e'; ctx.font = '700 12px Consolas, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = tr; ctx.fillStyle = '#9b6a3a'; ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const shown = Math.ceil(trunk.length * tr);
-      for (let k = 0; k < shown; k++) ctx.fillText(trunk[k].c, trunk[k].x, trunk[k].y);
+      for (let k = 0; k < shown; k++) if (grow < 0.02 || trunk[k].y > BASE + 2) ctx.fillText(trunk[k].ch, trunk[k].x, trunk[k].y);
     }
     ctx.globalAlpha = 1;
   }
@@ -192,8 +221,8 @@
     ctx.setTransform(fitS, 0, 0, fitS, fitX, fitY);
     if (bg > 0) { ctx.globalAlpha = bg; ctx.drawImage(sky, 0, 0); ctx.globalAlpha = 1; }
     drawSnow(dt, bg);
-    drawGround(t, reveal);
-    const grow = reduced ? 1 : ss(T_GROW, T_GROWN, t) * 1.02;
+    const grow = reduced ? 1.05 : ss(T_GROW, T_GROWN, t) * 1.05;
+    drawGround(t, grow, reveal);
     if (grow > 0) drawTree(t, grow, reveal);
     drawStar(reduced ? T_STAR + 1 : t, reveal);
   }
