@@ -127,6 +127,6 @@ test('winter start animation: the code Christmas tree, wired like the eye and cl
   assert.match(tree, /if \(!document\.documentElement\.classList\.contains\('tree-boot'\)\) return;/);
   assert.match(tree, /localStorage\.getItem\('h1tBootSound'\) === '0'/, 'sound switch respected');
   assert.match(tree, /splash\.classList\.contains\('out'\)/, 'dissolves when the app is ready');
-  assert.match(read('index.html'), /<script src="eye-boot\.js"><\/script>\n  <script src="tree-boot\.js"><\/script>/);
+  assert.match(read('index.html'), /<script src="eye-boot\.js"><\/script>\r?\n  <script src="tree-boot\.js"><\/script>/);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'app', 'renderer', 'boot.css'), 'utf8'), /html\.tree-boot \.splash\.boot\.out \{ background: transparent;/);
 });
