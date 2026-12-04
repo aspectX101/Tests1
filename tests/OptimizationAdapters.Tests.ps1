@@ -61,6 +61,11 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
         $custom=Join-Path $temp 'Games\FiveM';$null=New-Item -ItemType Directory -Path $custom -Force;Set-Content -LiteralPath (Join-Path $custom 'FiveM.exe') -Value ''
         $script:reg['Software\Classes\fivem\shell\open\command|']=[pscustomobject]@{exists=$true;kind='String';value=('"'+(Join-Path $custom 'FiveM.exe')+'" "%1"')}
         $found=Get-OptimizationFiveMRoot
+        if ($found -ne $custom) {
+            $c=Get-OptimizationRegistryValue @{hive='CurrentUser';path='Software\Classes\fivem\shell\open\command';name=''}
+            $m=[regex]::Match([string]$c.value,'^\s*"?([A-Za-z]:\\[^"]*?)\\FiveM\.exe',[Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            Write-Output ('DIAG exists={0} kind={1} value={2} match={3} group={4} fn={5}' -f $c.exists,$c.kind,$c.value,$m.Success,$m.Groups[1].Value,((Get-Command Get-OptimizationFiveMRoot).Definition -replace '\s+',' '))
+        }
         Assert ($found -eq $custom) ('Custom FiveM folder from the fivem:// handler: got '+$found+' expected '+$custom+' handler '+$script:reg['Software\Classes\fivem\shell\open\command|'].value+' exe present '+[IO.File]::Exists((Join-Path $custom 'FiveM.exe')))
         $script:reg.Remove('Software\Classes\fivem\shell\open\command|')
     }
