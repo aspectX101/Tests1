@@ -179,5 +179,8 @@ test('sidebar icons fit their pages: Wi-Fi for network, servers for services, a 
   assert.match(get('performance'), /^<path d="M3\.5 18a9 9 0 1 1 17 0"\/>/, 'PC optimization: gauge');
   assert.doesNotMatch(get('cleanup'), /M6 6l12 12/, 'the cleaner is no longer a close cross');
   assert.match(get('cleanup'), /^<g transform="rotate\(-28 12 13\) translate\(0 -\.5\)"><path d="M12 2v9"\/>/, 'FiveM Cleaner: a sweeping broom');
+  assert.match(get('hitreg'), /<path d="m11 13 9-9"\/>/, 'Hitreg: arrow in the target');
+  assert.match(get('h1tmods'), /^<path d="M5 7h3\.5a2 2 0 1 1 4 0H16v3\.5/, 'H1T Mods: puzzle piece');
+  assert.match(get('mods'), /^<path d="M3 6\.5A1\.5 1\.5 0 0 1 4\.5 5H9l2 2\.2[^']*<circle cx="17" cy="17" r="2"\/>/, 'FiveM Mod Manager: folder with a gear');
   assert.match(app, /icon\('plus'\)\+'<\/button><\/div>'/, 'the account box keeps its plus');
 });

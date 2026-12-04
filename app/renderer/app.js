@@ -49,8 +49,8 @@ const ICONS = {
   performance: '<path d="M3.5 18a9 9 0 1 1 17 0"/><path d="m12 14 4.5-5"/><circle cx="12" cy="14" r="1.4"/><path d="M6.6 9.6 5.4 8.6M12 5V6.5M17.4 9.6l1.2-1"/>',
   // Leistungstest: a stopwatch
   bench: '<circle cx="12" cy="14" r="7.5"/><path d="M12 14V9.5M10 2.5h4M12 2.5v4M18 7.5l1.5-1.5"/>',
-  hitreg: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>',
-  h1tmods: '<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/><path d="M12 13v8"/><path d="m18.5 2.5.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z"/>',
+  hitreg: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9"/><path d="M17 3.5V7h3.5"/>',
+  h1tmods: '<path d="M5 7h3.5a2 2 0 1 1 4 0H16v3.5a2 2 0 1 1 0 4V18h-3.5a2 2 0 1 0-4 0H5v-3.5a2 2 0 1 0 0-4Z"/><path d="m19.5 2 .5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5Z"/>',
   gaming: '<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.2 2.2L9 15h6l1.8 2.2A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5Z"/>',
   network: '<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10 10 0 0 1 14 0"/><path d="M8.5 16.3a5 5 0 0 1 7 0"/><path d="M12 20h.01"/>',
   privacy: '<path d="m3 3 18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6A17.3 17.3 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -61,7 +61,7 @@ const ICONS = {
   // FiveM Cleaner: a broom sweeping, two specks of dust
   cleanup: '<g transform="rotate(-28 12 13) translate(0 -.5)"><path d="M12 2v9"/><rect x="8" y="11" width="8" height="3" rx="1"/><path d="M8.5 14 6 22h12l-2.5-8"/><path d="m10 17-.6 5M12 17v5M14 17l.6 5"/></g><path d="M3 21.5h.01M5.5 22.5h.01"/>',
   safemode: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
-  mods: '<path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>',
+  mods: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.2h8.5A1.5 1.5 0 0 1 21 8.7V12"/><path d="M3 6.5V18a1.5 1.5 0 0 0 1.5 1.5H11"/><circle cx="17" cy="17" r="2"/><path d="M17 12.6v1.3M17 20.1v1.3M12.6 17h1.3M20.1 17h1.3M13.9 13.9l.9.9M19.2 19.2l.9.9M13.9 20.1l.9-.9M19.2 14.8l.9-.9"/>',
   // Profile = Voreinstellungen (Safe / Aggressiv / Hardcore): Schieberegler
   profiles: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   // Aktive Tweaks: eingeschalteter Schalter
