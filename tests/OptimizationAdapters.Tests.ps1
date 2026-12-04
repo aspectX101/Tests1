@@ -61,7 +61,7 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
         $custom=Join-Path $temp 'Games\FiveM';$null=New-Item -ItemType Directory -Path $custom -Force;Set-Content -LiteralPath (Join-Path $custom 'FiveM.exe') -Value ''
         $script:reg['Software\Classes\fivem\shell\open\command|']=[pscustomobject]@{exists=$true;kind='String';value=('"'+(Join-Path $custom 'FiveM.exe')+'" "%1"')}
         $found=Get-OptimizationFiveMRoot
-        Assert ($found -eq $custom) ('Custom FiveM folder from the fivem:// handler: got '+$found+' expected '+$custom+' handler '+$script:reg['Software\Classes\fivem\shell\open\command|'].value)
+        Assert ($found -eq $custom) ('Custom FiveM folder from the fivem:// handler: got '+$found+' expected '+$custom+' handler '+$script:reg['Software\Classes\fivem\shell\open\command|'].value+' exe present '+[IO.File]::Exists((Join-Path $custom 'FiveM.exe')))
         $script:reg.Remove('Software\Classes\fivem\shell\open\command|')
     }
     function Get-OptimizationRegistryValue($Definition) {$v=$script:reg[$Definition.path+'|'+$Definition.name];if ($v) {$v} else {[pscustomobject]@{exists=$false;kind=$null;value=$null}}}

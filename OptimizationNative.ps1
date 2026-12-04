@@ -115,12 +115,15 @@ function Set-OptimizationRegistryValue($Definition,$Value) {
 # "GpuPreference=2;" (2 = high performance). Other parts of the same value (SwapEffectUpgradeEnable=...) are kept.
 function Get-OptimizationFiveMRoot {
     $command=Get-OptimizationRegistryValue @{hive='CurrentUser';path='Software\Classes\fivem\shell\open\command';name=''}
-    if ($command.exists -and $command.kind -in @('String','ExpandString') -and [string]$command.value -match '^\s*"?([A-Za-z]:\\[^"]*?\\)FiveM\.exe"?') {
-        $root=$Matches[1].TrimEnd('\')
-        if (Test-Path -LiteralPath ([IO.Path]::Combine($root,'FiveM.exe')) -PathType Leaf) {return $root}
+    # Handler command: "C:\...\FiveM.exe" "%1"
+    $text=if ($command.exists -and @('String','ExpandString') -contains [string]$command.kind) {[string]$command.value} else {''}
+    $found=[regex]::Match($text,'^\s*"?([A-Za-z]:\\[^"]*?)\\FiveM\.exe',[Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($found.Success) {
+        $root=$found.Groups[1].Value
+        if ([IO.File]::Exists([IO.Path]::Combine($root,'FiveM.exe'))) {return $root}
     }
     $root=Join-Path $env:LOCALAPPDATA 'FiveM'
-    if (Test-Path -LiteralPath ([IO.Path]::Combine($root,'FiveM.exe')) -PathType Leaf) {return $root}
+    if ([IO.File]::Exists([IO.Path]::Combine($root,'FiveM.exe'))) {return $root}
     throw 'fivem_not_found'
 }
 function Get-OptimizationGpuDefinition($D) {
