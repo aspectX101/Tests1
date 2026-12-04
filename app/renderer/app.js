@@ -19,7 +19,7 @@ const bridge = window.tweaker || {
   // Leistungstest im Browser: Beispielwerte (Nachher etwas besser), damit die Seite ohne App testbar ist
   benchRun: async (target) => { const later = !!localStorage.getItem('h1tBench')?.includes('"before"'); const f = later ? 0.8 : 1; await new Promise((r) => setTimeout(r, 400));
     return { ok: true, at: new Date().toISOString(), target, net: { kind: target ? 'server' : 'fivem', method: target ? 'udp' : 'tcp', name: target || 'FiveM', median: Math.round(31 * (later ? 0.94 : 1)), jitter: +(6.8 * f).toFixed(1), loss: 0, p95: 44 },
-      netError: null, cpu: { wakeUs: Math.round(1180 * (later ? 0.71 : 1)), warmUs: 830 }, timerMs: later ? 1.02 : 15.62, stall: { maxUs: Math.round(2450 * (later ? 0.55 : 1)), over500: later ? 3 : 14 } }; },
+      netError: null, cpu: { wakeUs: Math.round(1180 * (later ? 0.71 : 1)), warmUs: 830 }, timerMs: later ? 1.02 : 15.62, stall: { maxUs: Math.round(2450 * (later ? 0.55 : 1)), over500: later ? 3 : 14 }, cpuFps: later ? 512 : 431 }; },
   onBenchProgress() {},
   h1tModsList: async () => ({ ok: true, mods: [] }), h1tModsInstall: async () => ({ ok: false, error: 'h1t_mods_unknown' }), onH1tModsProgress() {},
   openModsFolder: async () => ({ ok: true }),
