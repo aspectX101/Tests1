@@ -16,8 +16,17 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
     function New-OptimizationServiceController([string]$Name) {return $script:controller}
     function Read-SafeModeState {[pscustomobject]@{enabled=$script:safe}}
     function Get-SafeModeService([string]$Name) {[pscustomobject]@{exists=$true;state=$script:controller.Status;startMode=$script:mode}}
-    function Get-OptimizationRegistryValue($Definition) {$script:delay}
-    function Set-OptimizationRegistryValue($Definition,$Value) {$script:delay=$Value}
+    # One definition each (Windows PowerShell 5.1 keeps the first one when a function is defined twice in this block):
+    # the service part uses $script:delay, the graphics preference part a small simulated registry.
+    $script:reg=$null
+    function Get-OptimizationRegistryValue($Definition) {
+        if ($null -eq $script:reg) {return $script:delay}
+        $v=$script:reg[$Definition.path+'|'+$Definition.name];if ($v) {$v} else {[pscustomobject]@{exists=$false;kind=$null;value=$null}}
+    }
+    function Set-OptimizationRegistryValue($Definition,$Value) {
+        if ($null -eq $script:reg) {$script:delay=$Value;return}
+        Assert ($Definition.hive -eq 'CurrentUser') 'Per user';$script:reg[$Definition.path+'|'+$Definition.name]=$Value
+    }
     function Set-Service {param($Name,$StartupType,$ErrorAction);$script:mode=$StartupType}
     $start=Get-OptimizationDefinition sysmain_start;$running=Get-OptimizationDefinition sysmain_running
     $beforeStart=Get-OptimizationNativeValue $start;$beforeRun=Get-OptimizationNativeValue $running
@@ -60,17 +69,9 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
     if ($env:OS -eq 'Windows_NT') {
         $custom=Join-Path $temp 'Games\FiveM';$null=New-Item -ItemType Directory -Path $custom -Force;Set-Content -LiteralPath (Join-Path $custom 'FiveM.exe') -Value ''
         $script:reg['Software\Classes\fivem\shell\open\command|']=[pscustomobject]@{exists=$true;kind='String';value=('"'+(Join-Path $custom 'FiveM.exe')+'" "%1"')}
-        $found=Get-OptimizationFiveMRoot
-        if ($found -ne $custom) {
-            $c=Get-OptimizationRegistryValue @{hive='CurrentUser';path='Software\Classes\fivem\shell\open\command';name=''}
-            $m=[regex]::Match([string]$c.value,'^\s*"?([A-Za-z]:\\[^"]*?)\\FiveM\.exe',[Text.RegularExpressions.RegexOptions]::IgnoreCase)
-            Write-Output ('DIAG exists={0} kind={1} value={2} match={3} group={4} fn={5}' -f $c.exists,$c.kind,$c.value,$m.Success,$m.Groups[1].Value,((Get-Command Get-OptimizationFiveMRoot).Definition -replace '\s+',' '))
-        }
-        Assert ($found -eq $custom) ('Custom FiveM folder from the fivem:// handler: got '+$found+' expected '+$custom+' handler '+$script:reg['Software\Classes\fivem\shell\open\command|'].value+' exe present '+[IO.File]::Exists((Join-Path $custom 'FiveM.exe')))
+        Assert ((Get-OptimizationFiveMRoot) -eq $custom) 'Custom FiveM folder from the fivem:// handler'
         $script:reg.Remove('Software\Classes\fivem\shell\open\command|')
     }
-    function Get-OptimizationRegistryValue($Definition) {$v=$script:reg[$Definition.path+'|'+$Definition.name];if ($v) {$v} else {[pscustomobject]@{exists=$false;kind=$null;value=$null}}}
-    function Set-OptimizationRegistryValue($Definition,$Value) {Assert ($Definition.hive -eq 'CurrentUser' -or $Definition.path -notlike '*DirectX*') 'Per user';$script:reg[$Definition.path+'|'+$Definition.name]=$Value}
     try {
         $gpu=Get-OptimizationDefinition gpuFiveM_b3258
         $key='Software\Microsoft\DirectX\UserGpuPreferences|'+([IO.Path]::Combine($script:root,'FiveM.app\data\cache\subprocess\FiveM_b3258_GTAProcess.exe'))
