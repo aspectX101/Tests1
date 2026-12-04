@@ -56,7 +56,7 @@ function Assert-OptimizationValue([string]$Field, $Value) {
     $d=Get-OptimizationDefinition $Field
     if ($null -eq $Value -or $Value.exists -isnot [bool]) {throw 'invalid_optimization_backup'}
     if (-not $Value.exists) {
-        if ($null -ne $Value.value -or $null -ne $Value.kind -or $d.adapter -notin @('registry','task')) {throw 'invalid_optimization_backup'}
+        if ($null -ne $Value.value -or $null -ne $Value.kind -or $d.adapter -notin @('registry','task','gpupref')) {throw 'invalid_optimization_backup'}
         return
     }
     if ($Value.kind -cne $d.kind) {throw 'unsupported_optimization_value'}
@@ -202,6 +202,8 @@ function Get-OptimizationDefault([string]$Field,$Current) {
         $parts=foreach ($key in $now.Keys) {$key+'='+$(if (($d.ContainsKey('onlyExisting') -and $d.onlyExisting) -and $now[$key] -ne 'x') {[string]$d.default} else {$empty})}
         return [pscustomobject]@{exists=$true;kind=$d.kind;value=($parts -join '|')}
     }
+    # Program graphics preference: only our part goes, other parts of the value stay.
+    if ($d.adapter -eq 'gpupref') {return Get-OptimizationGpuValue $Current $false}
     if ($d.adapter -eq 'task') {
         if (-not $Current.exists) {return $Current}
         return [pscustomobject]@{exists=$true;kind='DWord';value=1}

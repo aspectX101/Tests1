@@ -50,5 +50,40 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
     Assert $script:taskEnabled 'Task enabled state restored'
     $script:missing=$true;$missing=Get-OptimizationNativeValue $task
     Assert (-not $missing.exists -and -not (Get-OptimizationNativeTarget $task $missing).exists) 'Missing optional tasks are not created'
-    Write-Output 'PASS: native service/task adapters, delayed start, paused state, SafeMode and dependent-service guard'
+    # Graphics preference per FiveM exe: only GpuPreference changes, other parts of the value stay.
+    # FiveM in a custom folder (found through the fivem:// handler) or in the default %LOCALAPPDATA%\FiveM.
+    $script:reg=@{};$temp=Join-Path ([IO.Path]::GetTempPath()) ('h1t-gpu-'+[guid]::NewGuid().ToString('N'))
+    $savedLocal=$env:LOCALAPPDATA;$env:LOCALAPPDATA=$temp;$script:root=Join-Path $temp 'FiveM'
+    $null=New-Item -ItemType Directory -Path $script:root -Force;Set-Content -LiteralPath (Join-Path $script:root 'FiveM.exe') -Value ''
+    $script:reg['Software\Classes\fivem\shell\open\command|']=[pscustomobject]@{exists=$true;kind='String';value='"D:\Gone\FiveM.exe" "%1"'}
+    Assert ((Get-OptimizationFiveMRoot) -eq $script:root) 'Stale handler falls back to the default folder'
+    if ($env:OS -eq 'Windows_NT') {
+        $custom=Join-Path $temp 'Games\FiveM';$null=New-Item -ItemType Directory -Path $custom -Force;Set-Content -LiteralPath (Join-Path $custom 'FiveM.exe') -Value ''
+        $script:reg['Software\Classes\fivem\shell\open\command|']=[pscustomobject]@{exists=$true;kind='String';value=('"'+(Join-Path $custom 'FiveM.exe')+'" "%1"')}
+        Assert ((Get-OptimizationFiveMRoot) -eq $custom) 'Custom FiveM folder from the fivem:// handler'
+        $script:reg.Remove('Software\Classes\fivem\shell\open\command|')
+    }
+    function Get-OptimizationRegistryValue($Definition) {$v=$script:reg[$Definition.path+'|'+$Definition.name];if ($v) {$v} else {[pscustomobject]@{exists=$false;kind=$null;value=$null}}}
+    function Set-OptimizationRegistryValue($Definition,$Value) {Assert ($Definition.hive -eq 'CurrentUser' -or $Definition.path -notlike '*DirectX*') 'Per user';$script:reg[$Definition.path+'|'+$Definition.name]=$Value}
+    try {
+        $gpu=Get-OptimizationDefinition gpuFiveM_b3258
+        $key='Software\Microsoft\DirectX\UserGpuPreferences|'+([IO.Path]::Combine($script:root,'FiveM.app\data\cache\subprocess\FiveM_b3258_GTAProcess.exe'))
+        $empty=Get-OptimizationNativeValue $gpu
+        Assert (-not $empty.exists) 'No preference yet'
+        $target=Get-OptimizationNativeTarget $gpu $empty
+        Assert ($target.exists -and $target.kind -eq 'String' -and $target.value -eq 'GpuPreference=2;') 'High performance for an exe without a value'
+        Set-OptimizationNativeValue $gpu $target
+        Assert ($script:reg[$key].value -eq 'GpuPreference=2;') 'Written under the FiveM build exe path'
+        Assert (-not (Get-OptimizationDefault gpuFiveM_b3258 $target).exists) 'Switching off without backup removes our value'
+        $other=[pscustomobject]@{exists=$true;kind='String';value='SwapEffectUpgradeEnable=1;GpuPreference=1;'}
+        $merged=Get-OptimizationNativeTarget $gpu $other
+        Assert ($merged.value -eq 'SwapEffectUpgradeEnable=1;GpuPreference=2;') 'Existing parts kept, preference replaced'
+        Assert ((Get-OptimizationDefault gpuFiveM_b3258 $merged).value -eq 'SwapEffectUpgradeEnable=1;') 'Default keeps the other parts'
+        Assert-OptimizationValue gpuFiveM_b3258 $empty
+        Assert ((Get-OptimizationGpuDefinition (Get-OptimizationDefinition gpuFiveM_launcher)).name -eq [IO.Path]::Combine($script:root,'FiveM.exe')) 'Launcher path'
+        Expect {Get-OptimizationGpuDefinition @{adapter='gpupref';exe='..\cmd.exe'}} 'invalid_optimization_field'
+        $script:reg.Clear();Remove-Item -LiteralPath (Join-Path $script:root 'FiveM.exe') -Force
+        Expect {Get-OptimizationNativeValue $gpu} 'fivem_not_found'
+    } finally {$env:LOCALAPPDATA=$savedLocal;Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue}
+    Write-Output 'PASS: native service/task adapters, delayed start, paused state, SafeMode and dependent-service guard, FiveM graphics preference'
 }

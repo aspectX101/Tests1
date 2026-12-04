@@ -111,6 +111,38 @@ function Set-OptimizationRegistryValue($Definition,$Value) {
         if ($key) {$key.Flush()}
     } finally {if ($key) {$key.Dispose()};$hive.Dispose()}
 }
+# Windows graphics preference per program (Settings > Display > Graphics): one REG_SZ per exe path, e.g.
+# "GpuPreference=2;" (2 = high performance). Other parts of the same value (SwapEffectUpgradeEnable=...) are kept.
+function Get-OptimizationFiveMRoot {
+    $command=Get-OptimizationRegistryValue @{hive='CurrentUser';path='Software\Classes\fivem\shell\open\command';name=''}
+    if ($command.exists -and $command.kind -in @('String','ExpandString') -and [string]$command.value -match '^\s*"?([A-Za-z]:\\[^"]*?\\)FiveM\.exe"?') {
+        $root=$Matches[1].TrimEnd('\')
+        if (Test-Path -LiteralPath ([IO.Path]::Combine($root,'FiveM.exe')) -PathType Leaf) {return $root}
+    }
+    $root=Join-Path $env:LOCALAPPDATA 'FiveM'
+    if (Test-Path -LiteralPath ([IO.Path]::Combine($root,'FiveM.exe')) -PathType Leaf) {return $root}
+    throw 'fivem_not_found'
+}
+function Get-OptimizationGpuDefinition($D) {
+    if ($D.exe -notmatch '^FiveM(_b[0-9]{4})?(_GTAProcess)?\.exe$') {throw 'invalid_optimization_field'}
+    $root=Get-OptimizationFiveMRoot
+    $exe=if ($D.exe -eq 'FiveM.exe') {[IO.Path]::Combine($root,'FiveM.exe')} else {[IO.Path]::Combine($root,'FiveM.app\data\cache\subprocess\'+$D.exe)}
+    @{hive='CurrentUser';path='Software\Microsoft\DirectX\UserGpuPreferences';name=$exe}
+}
+function Get-OptimizationGpuParts($Current) {
+    $parts=[Collections.Generic.List[string]]::new()
+    if ($Current.exists) {foreach ($p in ([string]$Current.value).Split(';')) {if ($p.Trim()) {$parts.Add($p.Trim())}}}
+    return ,$parts
+}
+function Get-OptimizationGpuValue($Current,[bool]$High) {
+    $parts=Get-OptimizationGpuParts $Current
+    $at=-1
+    for ($i=0;$i -lt $parts.Count;$i++) {if ($parts[$i] -like 'GpuPreference=*') {$at=$i}}
+    if ($High) {if ($at -ge 0) {$parts[$at]='GpuPreference=2'} else {$parts.Add('GpuPreference=2')}}
+    elseif ($at -ge 0) {$parts.RemoveAt($at)}
+    if ($parts.Count -eq 0) {return [pscustomobject]@{exists=$false;kind=$null;value=$null}}
+    [pscustomobject]@{exists=$true;kind='String';value=(($parts -join ';')+';')}
+}
 function Get-OptimizationHiberDefinition([string]$Name) {
     @{hive='LocalMachine';path='SYSTEM\CurrentControlSet\Control\Power';name=$Name}
 }
@@ -120,6 +152,7 @@ function New-OptimizationServiceController([string]$Name) {
 function Get-OptimizationNativeValue($D) {
     switch ($D.adapter) {
         {$_ -in @('ifreg','dns','qos')} {return Get-NetworkNativeValue $D}
+        'gpupref' {return Get-OptimizationRegistryValue (Get-OptimizationGpuDefinition $D)}
         'service' {
             $service=Get-SafeModeService $D.service
             if (-not $service.exists) {throw 'optional_component_missing'}
@@ -169,6 +202,7 @@ function Get-OptimizationNativeValue($D) {
 function Get-OptimizationNativeTarget($D,$Current) {
     if ($D.adapter -in @('ifreg','dns','qos')) {return Get-NetworkNativeTarget $D $Current}
     if ($D.adapter -eq 'task' -and -not $Current.exists) {return $Current}
+    if ($D.adapter -eq 'gpupref') {return Get-OptimizationGpuValue $Current $true}
     $value=$D.target
     switch ($D.kind) {
         'ServiceStart' {$value=([string]$D.target+'|'+$Current.value.Split('|')[1])}
@@ -180,6 +214,7 @@ function Get-OptimizationNativeTarget($D,$Current) {
 function Set-OptimizationNativeValue($D,$Value) {
     switch ($D.adapter) {
         {$_ -in @('ifreg','dns','qos')} {Set-NetworkNativeValue $D $Value}
+        'gpupref' {Set-OptimizationRegistryValue (Get-OptimizationGpuDefinition $D) $Value}
         'service' {
             # Critical services are never members of this fixed adapter allowlist.
             $protected=@((Get-SafeModePolicy | Where-Object critical).name)

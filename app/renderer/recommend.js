@@ -12,6 +12,9 @@
   // NVIDIA GTX 10/16 and RTX, AMD RX 5000 and newer, Intel Arc: hardware GPU scheduling is supported.
   const MODERN_GPU = /RTX|GTX 1[06]\d0|Radeon RX [5-9]\d{3}|\bRX [5-9]\d{3}|Arc\b/i;
   const hags = (f) => (gpus(f).some((g) => MODERN_GPU.test(g)) ? ['pick', 'hags_gpu'] : ['skip', gpus(f).length ? 'hags_old_gpu' : 'unknown_gpu']);
+  // Graphics preference only matters with a second, real graphics chip (laptop iGPU + dGPU); virtual adapters do not count.
+  const realGpus = (f) => gpus(f).filter((g) => !/Basic Display|Basic Render|Virtual|Parsec|Remote|Meta|Hyper-V|Citrix|VMware|Dummy/i.test(g));
+  const gpuPref = (f) => (realGpus(f).length > 1 ? ['pick', 'two_gpus'] : ['skip', realGpus(f).length ? 'one_gpu' : 'unknown_gpu']);
   const RULES = [
     // Windows
     ['windows.gamemode.on', () => ['pick', 'baseline']],
@@ -51,6 +54,7 @@
     // Gaming
     ['gaming.mpo.off', () => ['pick', 'mpo_fix']],
     ['gaming.gpu.hags', hags],
+    ['gaming.gpu.fivem', gpuPref],
     // Mouse and keyboard
     ['keyboard.mouse.accel.off', () => ['pick', 'mouse_precision']],
     ['keyboard.mouse.snap.off', () => ['pick', 'mouse_defaults']],
@@ -171,7 +175,7 @@
       nic_latency: 'Desktop: Netzwerkpakete werden sofort verarbeitet statt gesammelt.', input_wake: 'Desktop: Maus, Tastatur und Netzwerkkarte schlafen nie ein – direktere Eingaben.',
       mpo_fix: 'Verhindert auf vielen Grafikkarten Flackern und Ruckler in randlosen Fenstern.', hags_gpu: 'Aktuelle Grafikkarte erkannt: sie plant ihre Arbeit selbst, weniger CPU-Last.',
       mouse_defaults: 'Stellt normales Mausverhalten sicher: kein Springen, keine Spur, kein Festhalten, Zeiger bleibt sichtbar.', no_lost_keys: 'Keine verlorenen Tastendrücke, wenn das System kurz ausgelastet ist.',
-      hags_old_gpu: 'Keine Grafikkarte gefunden, die Hardware-GPU-Scheduling sicher unterstützt.', unknown_gpu: 'Grafikkarte nicht erkennbar – ausgelassen.',
+      two_gpus: 'Zwei Grafikchips erkannt: FiveM läuft sicher auf der starken Grafikkarte.', one_gpu: 'Nur eine Grafikkarte – die Grafikauswahl ändert hier nichts.', hags_old_gpu: 'Keine Grafikkarte gefunden, die Hardware-GPU-Scheduling sicher unterstützt.', unknown_gpu: 'Grafikkarte nicht erkennbar – ausgelassen.',
       power_plan_enough: 'Höchstleistung ist schon gewählt; dauerhaft 100 % CPU bringt nur mehr Hitze.', keeps_sleep: 'Würde den Standby deines PCs abschalten – lieber selbst entscheiden.',
       scheduler_high: 'Greift tief in die Windows-Planung ein – nur gezielt als einzelner Tweak.', no_gain_isolation: 'Kein Leistungsgewinn, aber schlechtere Fehlerisolation der Windows-Dienste.',
       unsaved_work: 'Kann beim Abmelden ungespeicherte Arbeit abbrechen.', keeps_cleanup: 'Die Speicheroptimierung räumt Papierkorb und Temp-Dateien selbst auf; abschalten bringt nichts.',
@@ -191,7 +195,7 @@
       nic_latency: 'Desktop: network packets are processed immediately instead of batched.', input_wake: 'Desktop: mouse, keyboard and network card never fall asleep – more direct input.',
       mpo_fix: 'Prevents flicker and stutter in borderless windows on many graphics cards.', hags_gpu: 'Current graphics card found: it schedules its own work, less CPU load.',
       mouse_defaults: 'Makes sure the mouse behaves normally: no snapping, no trails, no click lock, pointer stays visible.', no_lost_keys: 'No lost key presses when the system is briefly busy.',
-      hags_old_gpu: 'No graphics card found that safely supports hardware GPU scheduling.', unknown_gpu: 'Graphics card not detectable – left out.',
+      two_gpus: 'Two graphics chips found: FiveM always runs on the powerful graphics card.', one_gpu: 'Only one graphics card – the graphics choice changes nothing here.', hags_old_gpu: 'No graphics card found that safely supports hardware GPU scheduling.', unknown_gpu: 'Graphics card not detectable – left out.',
       power_plan_enough: 'High performance is already selected; a constant 100% CPU only adds heat.', keeps_sleep: 'Would turn off sleep on your PC – your call.',
       scheduler_high: 'Reaches deep into Windows scheduling – only as a deliberate single tweak.', no_gain_isolation: 'No performance gain, but worse fault isolation of Windows services.',
       unsaved_work: 'Can cut off unsaved work when signing out.', keeps_cleanup: 'Storage Sense cleans the recycle bin and temp files by itself; turning it off gains nothing.',
@@ -211,7 +215,7 @@
       nic_latency: 'Desktop: i pacchetti di rete vengono elaborati subito invece che raggruppati.', input_wake: 'Desktop: mouse, tastiera e scheda di rete non vanno mai in sospensione – input più diretto.',
       mpo_fix: 'Evita sfarfallii e scatti nelle finestre senza bordi su molte schede grafiche.', hags_gpu: 'Scheda grafica recente trovata: pianifica da sola il proprio lavoro, meno carico sulla CPU.',
       mouse_defaults: 'Garantisce un comportamento normale del mouse: nessuno scatto, nessuna scia, nessun blocco del clic, puntatore sempre visibile.', no_lost_keys: 'Nessun tasto perso quando il sistema è brevemente sotto carico.',
-      hags_old_gpu: 'Nessuna scheda grafica che supporti in modo sicuro la pianificazione GPU hardware.', unknown_gpu: 'Scheda grafica non rilevabile – esclusa.',
+      two_gpus: 'Due chip grafici trovati: FiveM usa sempre la scheda grafica potente.', one_gpu: 'Una sola scheda grafica: la scelta grafica qui non cambia nulla.', hags_old_gpu: 'Nessuna scheda grafica che supporti in modo sicuro la pianificazione GPU hardware.', unknown_gpu: 'Scheda grafica non rilevabile – esclusa.',
       power_plan_enough: 'Prestazioni elevate è già selezionato; CPU sempre al 100% aggiunge solo calore.', keeps_sleep: 'Disattiverebbe la sospensione del PC – decidi tu.',
       scheduler_high: 'Interviene a fondo nella pianificazione di Windows – solo come singolo tweak mirato.', no_gain_isolation: 'Nessun guadagno di prestazioni, ma peggiore isolamento degli errori dei servizi.',
       unsaved_work: 'Può interrompere lavori non salvati alla disconnessione.', keeps_cleanup: 'Sensore memoria pulisce da solo cestino e file temporanei; disattivarlo non porta vantaggi.',

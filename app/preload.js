@@ -62,6 +62,9 @@ contextBridge.exposeInMainWorld('tweaker', {
   // FiveM > Hitreg: Live-Test zum Server (IP:Port oder cfx.re-Link)
   hitregTest: (target) => ipcRenderer.invoke('tweaker:hitreg-test', target),
   onHitregProgress: (cb) => ipcRenderer.on('tweaker:hitreg-progress', (_e, p) => cb(p)),
+  // Leistungstest (vorher/nachher): '' oder der Server aus dem Hitreg-Test
+  benchRun: (target) => ipcRenderer.invoke('tweaker:bench-run', target),
+  onBenchProgress: (cb) => ipcRenderer.on('tweaker:bench-progress', (_e, p) => cb(p)),
   // FiveM > H1T Mods
   h1tModsList: () => ipcRenderer.invoke('tweaker:h1tmods-list'),
   h1tModsInstall: (id) => ipcRenderer.invoke('tweaker:h1tmods-install', id),

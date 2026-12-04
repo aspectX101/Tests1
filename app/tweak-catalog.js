@@ -1665,6 +1665,27 @@
   },
   {
     "description": {
+      "de": "Stellt in den Windows-Grafikeinstellungen f\u00fcr FiveM und alle Spiel-Builds \u201eHohe Leistung\u201c ein. Auf Laptops und PCs mit zwei Grafikchips l\u00e4uft FiveM dann sicher auf der starken Grafikkarte statt auf der integrierten. Mit nur einer Grafikkarte \u00e4ndert sich nichts. Wirkt ab dem n\u00e4chsten FiveM-Start.",
+      "en": "Sets \u201cHigh performance\u201d in the Windows graphics settings for FiveM and all game builds. On laptops and PCs with two graphics chips, FiveM then always runs on the powerful graphics card instead of the integrated one. With only one graphics card nothing changes. Takes effect from the next FiveM start.",
+      "it": "Imposta \u201cPrestazioni elevate\u201d nelle impostazioni grafiche di Windows per FiveM e tutte le build di gioco. Su portatili e PC con due chip grafici FiveM usa sempre la scheda grafica potente invece di quella integrata. Con una sola scheda grafica non cambia nulla. Effetto dal prossimo avvio di FiveM."
+    },
+    "bulkSafe": false,
+    "id": "gaming.gpu.fivem",
+    "risk": "low",
+    "category": "gaming",
+    "requiresAdmin": true,
+    "name": {
+      "de": "FiveM auf der starken Grafikkarte",
+      "en": "FiveM on the high-performance GPU",
+      "it": "FiveM sulla GPU ad alte prestazioni"
+    },
+    "requiresRestart": false,
+    "reversible": true,
+    "available": true,
+    "stateError": null
+  },
+  {
+    "description": {
       "de": "Setzt die Windows-Latenztoleranz f\u00fcr Energiesparzust\u00e4nde auf das Minimum. Ger\u00e4te und GPU wechseln schneller aus Stromsparzust\u00e4nden zur\u00fcck. Wirkung h\u00e4ngt stark von Hardware und Treiber ab, oft kaum messbar; etwas mehr Stromverbrauch. Neustart erforderlich.",
       "en": "Sets the Windows latency tolerance for power-saving states to the minimum, so devices and GPU leave power-saving states faster. The effect depends heavily on hardware and driver, often barely measurable; slightly more power use. Restart required.",
       "it": "Imposta al minimo la tolleranza di latenza di Windows per gli stati di risparmio energetico: dispositivi e GPU ne escono pi\u00f9 in fretta. L\u2019effetto dipende molto da hardware e driver, spesso poco misurabile; consumo leggermente maggiore. Riavvio necessario."

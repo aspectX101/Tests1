@@ -7,7 +7,7 @@ const OPT_TEXT = {
 };
 // Same Start/Revert All batch for Leistung, Netzwerk, Dienste, Privatsphäre und Oberfläche; only label, ids and texts differ.
 // Gaming Tweaks: neue gaming.*-Tweaks plus passende vorhandene (eine gemeinsame Schalter-Logik).
-const GAMING_IDS = ['gaming.gpu.hags', 'windows.gpu.tdr', 'windows.capture.off', 'windows.gamemode.on', 'windows.mmcss.games', 'windows.mmcss.latency',
+const GAMING_IDS = ['gaming.gpu.hags', 'gaming.gpu.fivem', 'windows.gpu.tdr', 'windows.capture.off', 'windows.gamemode.on', 'windows.mmcss.games', 'windows.mmcss.latency',
   'gaming.gpu.latency', 'gaming.gpu.iommu', 'gaming.mouse.queue', 'windows.legacy.fps', 'windows.gamebar.quiet', 'gaming.mpo.off', 'gaming.hvci.off', 'gaming.gamebar.off'];
 const OPT_TABS = { performance: { start:'Start Optimisations', prefix:'opt' }, network: { start:'Start Network', prefix:'net' },
   keyboard: { start:'Tweak Keyboard', prefix:'kbd' }, hitreg: { start:'Hitreg Boost', prefix:'hrb' }, gaming: { start:'Tweak Gaming', prefix:'gmt' }, services: { start:'Enable All', prefix:'svc' }, privacy: { start:'Enable All', prefix:'prv' }, visuals: { start:'Enable All', prefix:'vis' } };

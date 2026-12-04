@@ -1379,6 +1379,43 @@
       ]
     },
     {
+      "id": "gaming.gpu.fivem",
+      "category": "gaming",
+      "scope": "user",
+      "risk": "low",
+      "bulkSafe": false,
+      "requiresAdmin": true,
+      "restart": false,
+      "name": {
+        "de": "FiveM auf der starken Grafikkarte",
+        "en": "FiveM on the high-performance GPU",
+        "it": "FiveM sulla GPU ad alte prestazioni"
+      },
+      "description": {
+        "de": "Stellt in den Windows-Grafikeinstellungen f\u00fcr FiveM und alle Spiel-Builds \u201eHohe Leistung\u201c ein. Auf Laptops und PCs mit zwei Grafikchips l\u00e4uft FiveM dann sicher auf der starken Grafikkarte statt auf der integrierten. Mit nur einer Grafikkarte \u00e4ndert sich nichts. Wirkt ab dem n\u00e4chsten FiveM-Start.",
+        "en": "Sets \u201cHigh performance\u201d in the Windows graphics settings for FiveM and all game builds. On laptops and PCs with two graphics chips, FiveM then always runs on the powerful graphics card instead of the integrated one. With only one graphics card nothing changes. Takes effect from the next FiveM start.",
+        "it": "Imposta \u201cPrestazioni elevate\u201d nelle impostazioni grafiche di Windows per FiveM e tutte le build di gioco. Su portatili e PC con due chip grafici FiveM usa sempre la scheda grafica potente invece di quella integrata. Con una sola scheda grafica non cambia nulla. Effetto dal prossimo avvio di FiveM."
+      },
+      "fields": [
+        "gpuFiveM_launcher",
+        "gpuFiveM_default",
+        "gpuFiveM_b1604",
+        "gpuFiveM_b2060",
+        "gpuFiveM_b2189",
+        "gpuFiveM_b2372",
+        "gpuFiveM_b2545",
+        "gpuFiveM_b2612",
+        "gpuFiveM_b2699",
+        "gpuFiveM_b2802",
+        "gpuFiveM_b2944",
+        "gpuFiveM_b3095",
+        "gpuFiveM_b3258",
+        "gpuFiveM_b3323",
+        "gpuFiveM_b3407",
+        "gpuFiveM_b3570"
+      ]
+    },
+    {
       "id": "gaming.gpu.latency",
       "category": "gaming",
       "scope": "system",
@@ -2687,6 +2724,102 @@
       "name": "RtlCapabilityCheckLatency",
       "target": 1,
       "kind": "DWord",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_launcher": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_default": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b1604": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b1604_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2060": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2060_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2189": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2189_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2372": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2372_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2545": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2545_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2612": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2612_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2699": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2699_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2802": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2802_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b2944": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b2944_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b3095": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b3095_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b3258": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b3258_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b3323": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b3323_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b3407": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b3407_GTAProcess.exe",
+      "maximum": 4294967295
+    },
+    "gpuFiveM_b3570": {
+      "adapter": "gpupref",
+      "kind": "String",
+      "exe": "FiveM_b3570_GTAProcess.exe",
       "maximum": 4294967295
     }
   }

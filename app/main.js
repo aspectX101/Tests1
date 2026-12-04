@@ -113,6 +113,16 @@ ipcMain.handle('tweaker:hitreg-test', async (e, target) => {
   finally { hitregBusy = false; }
 });
 
+// Leistungstest: read-only before/after measurement (app/bench.js); shares the Hitreg busy flag (same network test).
+const bench = require('./bench');
+ipcMain.handle('tweaker:bench-run', async (e, target) => {
+  if (!trusted(e) || typeof target !== 'string' || hitregBusy) return { ok: false, error: 'hitreg_busy' };
+  if (!await h1tAccount.checkAccess()) return { ok: false, error: 'license_required' };
+  hitregBusy = true;
+  try { return await bench.runBench(target, (p) => sendToUi('tweaker:bench-progress', p)); }
+  finally { hitregBusy = false; }
+});
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1400,

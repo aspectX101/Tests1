@@ -57,6 +57,11 @@ test('hardware GPU scheduling only for a known current graphics card', () => {
   assert.ok(pick(['NVIDIA GeForce RTX 4070'])); assert.ok(pick(['AMD Radeon RX 6700 XT'])); assert.ok(pick(['NVIDIA GeForce GTX 1660 SUPER']));
   assert.ok(!pick(['NVIDIA GeForce GTX 970'])); assert.ok(!pick(['Intel(R) UHD Graphics 630'])); assert.ok(!pick([]));
 });
+test('FiveM graphics preference only with a second real graphics chip', () => {
+  const pick = (gpu) => ids(recommendTweaks({...desktop, gpu}, catalog)).includes('gaming.gpu.fivem');
+  assert.ok(pick(['Intel(R) UHD Graphics 770', 'NVIDIA GeForce RTX 4060 Laptop GPU']));
+  assert.ok(!pick(['NVIDIA GeForce RTX 4070'])); assert.ok(!pick(['NVIDIA GeForce RTX 4070', 'Parsec Virtual Display Adapter'])); assert.ok(!pick([]));
+});
 test('every catalog tweak outside the rules is a service, debloat, accessibility or anti-cheat item', () => {
   const covered = new Set(RULES.map(([id]) => id));
   const rest = catalog.filter((t) => !covered.has(t.id)).map((t) => t.id);

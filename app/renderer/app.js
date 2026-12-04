@@ -16,6 +16,11 @@ const bridge = window.tweaker || {
   // Hitreg im Browser: Beispielmessung, damit die Seite ohne App testbar ist
   hitregTest: async (target) => ({ ok: true, method: 'udp', server: { name: target, host: '127.0.0.1', port: 30120, players: 87, max: 128 }, samples: Array.from({ length: 30 }, (_, i) => (i === 17 ? null : 28 + Math.round(Math.sin(i / 3) * 4 + (i % 7 === 0 ? 30 : 0)))), stats: { sent: 30, received: 29, loss: 3.3, min: 24, median: 29, p95: 61, max: 62, jitter: 7.4 } }),
   onHitregProgress() {},
+  // Leistungstest im Browser: Beispielwerte (Nachher etwas besser), damit die Seite ohne App testbar ist
+  benchRun: async (target) => { const later = !!localStorage.getItem('h1tBench')?.includes('"before"'); const f = later ? 0.8 : 1; await new Promise((r) => setTimeout(r, 400));
+    return { ok: true, at: new Date().toISOString(), target, net: { kind: target ? 'server' : 'fivem', method: target ? 'udp' : 'tcp', name: target || 'FiveM', median: Math.round(31 * (later ? 0.94 : 1)), jitter: +(6.8 * f).toFixed(1), loss: 0, p95: 44 },
+      netError: null, cpu: { wakeUs: Math.round(1180 * (later ? 0.71 : 1)), warmUs: 830 }, timerMs: later ? 1.02 : 15.62, stall: { maxUs: Math.round(2450 * (later ? 0.55 : 1)), over500: later ? 3 : 14 } }; },
+  onBenchProgress() {},
   h1tModsList: async () => ({ ok: true, mods: [] }), h1tModsInstall: async () => ({ ok: false, error: 'h1t_mods_unknown' }), onH1tModsProgress() {},
   openModsFolder: async () => ({ ok: true }),
   lastSafeMode: async () => null,
@@ -42,6 +47,8 @@ const ICONS = {
   collapse: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
   performance: '<path d="M3.5 18a9 9 0 1 1 17 0"/><path d="m12 14 4.5-5"/><circle cx="12" cy="14" r="1.4"/><path d="M6.6 9.6 5.4 8.6M12 5V6.5M17.4 9.6l1.2-1"/>',
+  // Leistungstest: a stopwatch
+  bench: '<circle cx="12" cy="14" r="7.5"/><path d="M12 14V9.5M10 2.5h4M12 2.5v4M18 7.5l1.5-1.5"/>',
   hitreg: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>',
   h1tmods: '<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/><path d="M12 13v8"/><path d="m18.5 2.5.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z"/>',
   gaming: '<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.2 2.2L9 15h6l1.8 2.2A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5Z"/>',
@@ -257,9 +264,9 @@ function renderNav() {
   const activeKey = r.page === 'cat' ? (r.parent || r.cat) : r.page;
   const de = state.lang === 'de', it = state.lang === 'it';
   const labels = {
-    de:{home:'Dashboard',performance:'PC Optimierung',profiles:'Configs',gaming:'Gaming Tweaks',h1tmods:'H1T Mods',hitreg:'Hitreg',mods:'FiveM Mod Manager',cleanup:'FiveM Cleaner',network:'Netzwerk',services:'Dienste',privacy:'Datenschutz',visuals:'Oberfläche',keyboard:'Tastatur',debloat:'Debloat',safemode:'Safe Mode',backups:'Sicherungen',extra:'Weitere Tools',settings:'Einstellungen',info:'Über H1T.CC',help:'Hilfe',account:'Account & Lizenz',accountSub:'Profil, Lizenzen, Datenschutz',fivem:'FIVEM',games:'SPIELE',system:'SYSTEM',protect:'SICHERHEIT',more:'TOOLS'},
-    en:{home:'Dashboard',performance:'PC Optimization',profiles:'Configs',gaming:'Gaming Tweaks',h1tmods:'H1T Mods',hitreg:'Hitreg',mods:'FiveM Mod Manager',cleanup:'FiveM Cleaner',network:'Network',services:'Services',privacy:'Privacy',visuals:'Appearance',keyboard:'Keyboard',debloat:'Debloat',safemode:'Safe Mode',backups:'Backups',extra:'More Tools',settings:'Settings',info:'About H1T.CC',help:'Help',account:'Account & license',accountSub:'Profile, licenses, privacy',fivem:'FIVEM',games:'GAMES',system:'SYSTEM',protect:'SECURITY',more:'TOOLS'},
-    it:{home:'Dashboard',performance:'Ottimizzazione PC',profiles:'Configs',gaming:'Gaming Tweaks',h1tmods:'H1T Mods',hitreg:'Hitreg',mods:'FiveM Mod Manager',cleanup:'FiveM Cleaner',network:'Rete',services:'Servizi',privacy:'Privacy',visuals:'Aspetto',keyboard:'Tastiera',debloat:'Debloat',safemode:'Safe Mode',backups:'Backup',extra:'Altri strumenti',settings:'Impostazioni',info:'Informazioni H1T.CC',help:'Aiuto',account:'Account e licenza',accountSub:'Profilo, licenze, privacy',fivem:'FIVEM',games:'GIOCHI',system:'SISTEMA',protect:'SICUREZZA',more:'STRUMENTI'}
+    de:{home:'Dashboard',bench:'Leistungstest',performance:'PC Optimierung',profiles:'Configs',gaming:'Gaming Tweaks',h1tmods:'H1T Mods',hitreg:'Hitreg',mods:'FiveM Mod Manager',cleanup:'FiveM Cleaner',network:'Netzwerk',services:'Dienste',privacy:'Datenschutz',visuals:'Oberfläche',keyboard:'Tastatur',debloat:'Debloat',safemode:'Safe Mode',backups:'Sicherungen',extra:'Weitere Tools',settings:'Einstellungen',info:'Über H1T.CC',help:'Hilfe',account:'Account & Lizenz',accountSub:'Profil, Lizenzen, Datenschutz',fivem:'FIVEM',games:'SPIELE',system:'SYSTEM',protect:'SICHERHEIT',more:'TOOLS'},
+    en:{home:'Dashboard',bench:'Benchmark',performance:'PC Optimization',profiles:'Configs',gaming:'Gaming Tweaks',h1tmods:'H1T Mods',hitreg:'Hitreg',mods:'FiveM Mod Manager',cleanup:'FiveM Cleaner',network:'Network',services:'Services',privacy:'Privacy',visuals:'Appearance',keyboard:'Keyboard',debloat:'Debloat',safemode:'Safe Mode',backups:'Backups',extra:'More Tools',settings:'Settings',info:'About H1T.CC',help:'Help',account:'Account & license',accountSub:'Profile, licenses, privacy',fivem:'FIVEM',games:'GAMES',system:'SYSTEM',protect:'SECURITY',more:'TOOLS'},
+    it:{home:'Dashboard',bench:'Test prestazioni',performance:'Ottimizzazione PC',profiles:'Configs',gaming:'Gaming Tweaks',h1tmods:'H1T Mods',hitreg:'Hitreg',mods:'FiveM Mod Manager',cleanup:'FiveM Cleaner',network:'Rete',services:'Servizi',privacy:'Privacy',visuals:'Aspetto',keyboard:'Tastiera',debloat:'Debloat',safemode:'Safe Mode',backups:'Backup',extra:'Altri strumenti',settings:'Impostazioni',info:'Informazioni H1T.CC',help:'Aiuto',account:'Account e licenza',accountSub:'Profilo, licenze, privacy',fivem:'FIVEM',games:'GIOCHI',system:'SISTEMA',protect:'SICUREZZA',more:'STRUMENTI'}
   }[state.lang] || {};
   const helpIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>';
   const item=(key,attrs)=>`<button class="nav-item${activeKey===key?' active':''}" ${attrs} title="${esc(labels[key]||key)}" ${activeKey===key?'aria-current="page"':''}>${icon(key)}<span class="nav-label">${esc(labels[key]||key)}</span></button>`;
@@ -270,7 +277,7 @@ function renderNav() {
       <div class="nav-items">${items.join('')}</div></div>`;
   };
   const html=[
-    item('home','data-go="home"'),item('performance','data-cat="performance"'),item('profiles','data-go="profiles"'),item('gaming','data-cat="gaming"'),
+    item('home','data-go="home"'),item('performance','data-cat="performance"'),item('profiles','data-go="profiles"'),item('gaming','data-cat="gaming"'),item('bench','data-go="bench"'),
     section('fivem',[item('hitreg','data-go="hitreg"'),item('h1tmods','data-go="h1tmods"'),item('mods','data-go="mods"'),item('cleanup','data-go="cleanup"')]),
     section('system',[
       item('network','data-cat="network"'),item('services','data-cat="services"'),
@@ -299,6 +306,7 @@ function renderCrumbs() {
   else if (r.page === 'color') parts = [t().extra, t().colorPage];
   else if (r.page === 'h1tmods') parts = ['FiveM', 'H1T Mods'];
   else if (r.page === 'hitreg') parts = ['FiveM', 'Hitreg'];
+  else if (r.page === 'bench') parts = [benchText().title];
   else if (r.page === 'account') parts = ['H1T.CC', window.H1tAccountUI?.title() || 'Account'];
   else parts = [r.page === 'mods' ? t().modsPage : r.page === 'profiles' ? t().profilesPage : r.page === 'search' ? t().searchTitle : t()[r.page]];
   $('#crumbs').innerHTML = parts.map(esc).join('<span class="sep">·</span>');
@@ -887,6 +895,7 @@ function render() {
   else if (r.page === 'color') html += window.ColorPage.html(state.lang);
   else if (r.page === 'h1tmods') html += window.H1tMods.html();
   else if (r.page === 'hitreg') html += renderHitreg();
+  else if (r.page === 'bench') html += renderBench();
   else if (r.page === 'account') html += window.H1tAccountUI?.page() || '';
   else if (r.page === 'settings') html += renderSettings();
   else if (r.page === 'cleanup') html += renderCleanup();
@@ -969,12 +978,10 @@ function paintUsage() {
 async function dashboardApplySafe() {
   const count=state.tweaks.filter(x=>bulkOk(x)&&!x.applied).length;
   if(!count)return;
-  const confirmed=await confirmDialog(
-    state.lang==='de'?'Sichere Tweaks anwenden?':'Apply safe tweaks?',
-    state.lang==='de'?`${count} ausdrücklich als sicher markierte Tweaks werden nacheinander angewendet. Einzelne Änderungen können einen Neustart benötigen.`:
-      `Apply ${count} safe tweaks? Some changes may require a restart.`,
-    state.lang==='de'?'Anwenden':'Apply'
-  );
+  const txt={de:['Sichere Tweaks anwenden?',`${count} ausdrücklich als sicher markierte Tweaks werden nacheinander angewendet. Einzelne Änderungen können einen Neustart benötigen.`,'Anwenden'],
+    en:['Apply safe tweaks?',`${count} tweaks marked as safe are applied one after another. Some changes may require a restart.`,'Apply'],
+    it:['Applicare le ottimizzazioni sicure?',`${count} ottimizzazioni contrassegnate come sicure vengono applicate una dopo l’altra. Alcune modifiche possono richiedere un riavvio.`,'Applica']}[state.lang]||[];
+  const confirmed=await confirmDialog(txt[0],txt[1],txt[2]);
   if(confirmed)await applySafe(true);
 }
 async function dashboardRestoreAll() {
@@ -1658,5 +1665,6 @@ window.ColorPage.bind(bridge);
 window.H1tMods.bind(bridge);
 hitreg.target = store.get('hitregTarget') || '';
 hitregBind(bridge);
+benchBind(bridge);
 window.addEventListener('h1t:authorized', () => { void load(); });
 load();

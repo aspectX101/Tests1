@@ -15,11 +15,13 @@ const GAMING_ICONS = {
   expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   power: '<path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   square: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
 };
 // Order and short texts follow the reference; ids map to our real tweaks.
 const GAMING_CARDS = [
   ['gaming.gpu.hags', 'laptop', { de: ['Hardware-GPU-Scheduling', 'Die GPU plant ihre Arbeit selbst.'], en: ['Hardware GPU scheduling', 'Lets the GPU schedule its own work.'], it: ['Pianificazione GPU hardware', 'La GPU pianifica da sola il lavoro.'] }],
+  ['gaming.gpu.fivem', 'chip', { de: ['FiveM auf starker GPU', 'Bei zwei Grafikchips nutzt FiveM die starke Karte.'], en: ['FiveM on the strong GPU', 'With two graphics chips FiveM uses the strong card.'], it: ['FiveM sulla GPU potente', 'Con due chip grafici FiveM usa la scheda potente.'] }],
   ['windows.gpu.tdr', 'clock', { de: ['GPU-TDR-Verzögerung erhöhen', 'Mehr Zeit vor einem Treiber-Reset.'], en: ['Raise GPU TDR delay', 'Gives the GPU longer before a driver reset.'], it: ['Aumenta ritardo TDR GPU', 'Più tempo prima di un reset del driver.'] }],
   ['windows.capture.off', 'camera', { de: ['Game-DVR-Aufnahme aus', 'Keine Spielaufnahme im Hintergrund.'], en: ['Disable Game DVR capture', 'Turns off background game recording.'], it: ['Disattiva acquisizione Game DVR', 'Nessuna registrazione in background.'] }],
   ['windows.gamemode.on', 'gamepad', { de: ['Spielmodus aktivieren', 'Schaltet den Spielmodus ein.'], en: ['Enable Game Mode', 'Turns on Game Mode.'], it: ['Attiva modalità gioco', 'Attiva la modalità gioco.'] }],
