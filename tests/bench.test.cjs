@@ -54,18 +54,18 @@ test('comparison: lower is better, small changes count as same, ping only compar
   const c = ctx.benchCompare(res(), res({ net: { kind: 'fivem', median: 30.4, jitter: 4, loss: 0 }, cpu: { wakeUs: 900 }, timerMs: 15.7, stall: { maxUs: 3000 } }));
   const v = Object.fromEntries(c.rows.map((r) => [r.key, r.verdict]));
   assert.deepEqual(v, { fps: null, cpufps: null, ping: 'same', jitter: 'better', loss: 'same', wake: 'better', timer: 'same', stall: 'worse' });
-  assert.equal(c.better, 2); assert.equal(c.judged, 6); assert.equal(c.fpsPct, null);
+  assert.equal(c.better, 2); assert.equal(c.judged, 6);
   const other = ctx.benchCompare(res(), res({ target: '1.2.3.4:30120' }));
   assert.equal(other.rows.find((r) => r.key === 'ping').verdict, null);
   assert.equal(other.rows.find((r) => r.key === 'wake').verdict, 'same');
 });
 
-test('FPS: higher is better, the headline is the average gain of graphics and CPU FPS', () => {
+test('FPS: higher is better, shown with its percent change in the list', () => {
   const { ctx } = page();
   const c = ctx.benchCompare(res({ gpu: { fps: 200 }, cpuFps: 400 }), res({ gpu: { fps: 230 }, cpuFps: 420 }));
   const v = Object.fromEntries(c.rows.map((r) => [r.key, r.verdict]));
   assert.equal(v.fps, 'better'); assert.equal(v.cpufps, 'better');
-  assert.equal(c.fpsPct, 10); // (+15 % + 5 %) / 2
+  assert.equal(c.rows.slice(0, 2).map((r) => r.pct).join(','), '15,5');
   assert.equal(ctx.benchCompare(res({ gpu: { fps: 200 }, cpuFps: 400 }), res({ gpu: { fps: 150 }, cpuFps: 400 })).rows[0].verdict, 'worse');
 });
 
@@ -77,7 +77,7 @@ test('page renders both steps and texts in all three languages', () => {
     store.set('h1tBench', JSON.stringify({ before: res({ applied: 3, gpu: { fps: 300, name: 'RTX' }, cpuFps: 400 }), after: res({ applied: 20, cpu: { wakeUs: 800 }, gpu: { fps: 345, name: 'RTX' }, cpuFps: 440 }) }));
     const html = ctx.renderBench();
     assert.match(html, /data-bench="before"/); assert.match(html, /data-bench="after"/); assert.match(html, /bn-better/);
-    assert.match(html, /bn-fps up/); assert.match(html, /\+12[,.]5/);
+    assert.doesNotMatch(html, /bn-fps/); assert.match(html, /\+15 % · /);
     assert.doesNotMatch(html, /undefined|NaN/);
   }
   store.set('h1tBench', '{}');

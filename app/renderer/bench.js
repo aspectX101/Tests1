@@ -28,7 +28,7 @@ const BENCH_TEXT = {
     otherTarget: 'Der Ping wurde zu einem anderen Ziel gemessen und ist nicht vergleichbar.', netMissing: 'Ping nicht messbar (keine Verbindung).',
     fair: 'Werte schwanken je nach Hintergrundlast. Für einen fairen Vergleich: FiveM und Downloads schließen und unter gleichen Bedingungen messen.',
     clear: 'Ergebnisse löschen', local: 'Die Ergebnisse bleiben nur auf diesem PC.',
-    fpsGain: 'FPS-Zuwachs im Test', fpsLoss: 'FPS im Test', fpsNote: 'Gemessen mit einer festen 3D-Testszene und Spiel-Logik – zeigt, wie viel mehr dein PC nach den Tweaks schafft. Die FPS in FiveM hängen zusätzlich von Server, Grafikeinstellungen und Szene ab.',
+    fpsNote: 'Gemessen mit einer festen 3D-Testszene und Spiel-Logik – zeigt, wie viel mehr dein PC nach den Tweaks schafft. Die FPS in FiveM hängen zusätzlich von Server, Grafikeinstellungen und Szene ab.',
     gpuOn: (name) => `Grafikkarte im Test: ${name}`, oldBefore: 'Die Vorher-Messung stammt aus einer älteren Version ohne FPS-Test. Miss „Vorher“ neu, damit die FPS verglichen werden können.',
     serverFallback: (why) => `Dein Server aus dem Hitreg-Test hat nicht geantwortet (${why}) – der Ping wurde stattdessen zur FiveM-Serverliste gemessen.`,
   },
@@ -45,7 +45,7 @@ const BENCH_TEXT = {
     otherTarget: 'The ping was measured to a different target and is not comparable.', netMissing: 'Ping not measurable (no connection).',
     fair: 'Values vary with background load. For a fair comparison: close FiveM and downloads and measure under the same conditions.',
     clear: 'Clear results', local: 'Results stay on this PC only.',
-    fpsGain: 'FPS gain in the test', fpsLoss: 'FPS in the test', fpsNote: 'Measured with a fixed 3D test scene and game logic – shows how much more your PC manages after the tweaks. FPS in FiveM also depend on the server, graphics settings and scene.',
+    fpsNote: 'Measured with a fixed 3D test scene and game logic – shows how much more your PC manages after the tweaks. FPS in FiveM also depend on the server, graphics settings and scene.',
     gpuOn: (name) => `Graphics card in the test: ${name}`, oldBefore: 'The “Before” result comes from an older version without the FPS test. Measure “Before” again so the FPS can be compared.',
     serverFallback: (why) => `Your server from the Hitreg test did not answer (${why}) – the ping was measured to the FiveM server list instead.`,
   },
@@ -62,7 +62,7 @@ const BENCH_TEXT = {
     otherTarget: 'Il ping è stato misurato verso un’altra destinazione e non è confrontabile.', netMissing: 'Ping non misurabile (nessuna connessione).',
     fair: 'I valori variano con il carico in background. Per un confronto equo chiudi FiveM e i download e misura nelle stesse condizioni.',
     clear: 'Cancella risultati', local: 'I risultati restano solo su questo PC.',
-    fpsGain: 'Aumento FPS nel test', fpsLoss: 'FPS nel test', fpsNote: 'Misurato con una scena 3D di prova fissa e logica di gioco: mostra quanto di più fa il PC dopo le ottimizzazioni. Gli FPS in FiveM dipendono anche da server, impostazioni grafiche e scena.',
+    fpsNote: 'Misurato con una scena 3D di prova fissa e logica di gioco: mostra quanto di più fa il PC dopo le ottimizzazioni. Gli FPS in FiveM dipendono anche da server, impostazioni grafiche e scena.',
     gpuOn: (name) => `Scheda grafica nel test: ${name}`, oldBefore: 'La misura “Prima” viene da una versione precedente senza test FPS. Misura di nuovo “Prima” per confrontare gli FPS.',
     serverFallback: (why) => `Il tuo server del test Hitreg non ha risposto (${why}): il ping è stato misurato verso l’elenco server FiveM.`,
   },
@@ -89,10 +89,7 @@ function benchCompare(before, after) {
     return { key, unit, digits, before: a, after: b, pct, verdict, net, higher: !!higher };
   }).filter(Boolean);
   const judged = rows.filter((r) => r.verdict);
-  // FPS change: average of graphics and CPU FPS (one decimal), null unless measured before and after.
-  const fpsRows = rows.filter((r) => r.higher && typeof r.before === 'number' && typeof r.after === 'number' && r.before > 0);
-  const fpsPct = fpsRows.length ? Math.round((fpsRows.reduce((sum, r) => sum + (r.after - r.before) / r.before, 0) / fpsRows.length) * 1000) / 10 : null;
-  return { rows, sameTarget, better: judged.filter((r) => r.verdict === 'better').length, judged: judged.length, fpsPct };
+  return { rows, sameTarget, better: judged.filter((r) => r.verdict === 'better').length, judged: judged.length };
 }
 
 const benchFmt = (v, digits) => (v == null ? '—' : Number(v).toLocaleString(state.lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }));
@@ -132,10 +129,8 @@ function renderBenchTable(saved) {
   if (last?.gpuError) notes.push(errorText(last.gpuError));
   if (saved.after && saved.before?.net && saved.after?.net && !cmp.sameTarget) notes.push(tr.otherTarget);
   for (const r of [saved.before, saved.after]) if (r && !r.net) { notes.push(`${tr.netMissing}${r.netError && r.netError !== 'bench_offline' ? ` ${errorText(r.netError)}` : ''}`); break; }
-  const fpsTile = saved.after && cmp.fpsPct != null
-    ? `<div class="bn-fps ${cmp.fpsPct >= 3 ? 'up' : cmp.fpsPct <= -3 ? 'down' : ''}"><span>${esc(cmp.fpsPct >= 0 ? tr.fpsGain : tr.fpsLoss)}</span><b>${cmp.fpsPct > 0 ? '+' : ''}${benchFmt(cmp.fpsPct, 1)}<small> %</small></b></div>` : '';
   const head = saved.after && cmp.judged
-    ? `<div class="bn-head">${fpsTile}<div class="bn-summary"><b>${cmp.better}<small>/${cmp.judged}</small></b><span>${esc(tr.summary(cmp.better, cmp.judged))}</span></div></div>` : '';
+    ? `<div class="bn-head"><div class="bn-summary"><b>${cmp.better}<small>/${cmp.judged}</small></b><span>${esc(tr.summary(cmp.better, cmp.judged))}</span></div></div>` : '';
   return `${head}<div class="bn-table-wrap"><table class="bn-table"><thead><tr><th scope="col">${esc(tr.metric)}</th><th scope="col">${esc(tr.before)}</th><th scope="col">${esc(tr.after)}</th><th scope="col">${esc(tr.change)}</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${notes.map((n) => `<p class="hint">${esc(n)}</p>`).join('')}`;
 }
