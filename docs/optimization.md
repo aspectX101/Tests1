@@ -53,6 +53,15 @@ The authoritative field definitions are in `OptimizationCatalog.json` and the or
 | `windows.gamemode.on` | AutoGameModeEnabled=1. | low |
 | `windows.audio.ducking.off` | UserDuckingPreference=3. Convenience, no FPS claim. | low |
 | `windows.power.high` | Selects the existing Windows High performance plan. | low |
+| `windows.power.h1t` | Creates the plan "H1T.CC Gaming" (fixed GUID `bbaca4cb-9e53-450e-b79d-5cfa44e36f5f`) as a copy of the active plan, writes tuned AC values and activates it; restore activates the saved plan and deletes the copy. See "H1T.CC gaming power plan" below. | medium |
+
+## H1T.CC gaming power plan (since 1.0.64)
+
+- Value of the single field `h1tPlan` (adapter `powerplan`): the active plan GUID; target: the H1T plan GUID. Applying runs `powercfg /duplicatescheme <active> <H1T>`, `/changename`, writes the AC values below into the copy (each read back), then activates it. A failure on the way activates the original plan again and deletes the copy; a copy left from an interrupted run is replaced.
+- AC values (battery/DC values are copied unchanged): boost mode aggressive (2), energy/performance preference 0, increase threshold 10 %, decrease threshold 5 %, increase time 1, decrease time 3, increase policy rocket (2), decrease policy single (1), minimum unparked cores 100 %, USB selective suspend off, PCIe link state power management off, wireless adapter maximum performance, sleep never, turn off disk never. Settings the PC cannot read are skipped.
+- Core parking keeps the copied value on CPUs with efficiency cores (efficiency class > 0 from `GetSystemCpuSetInformation`) and on X3D CPUs with two last-level caches (two chiplets).
+- Restore activates the saved plan and deletes the copy; if the saved plan was deleted in Windows meanwhile, Balanced is activated instead. Without a backup, switching off activates Balanced only when the H1T plan is the active one.
+- While the H1T plan is active, the other power cards (`power` adapter) read and write the user's own plan (the saved plan from the H1T backup), so their backups stay valid; a value the H1T plan does not tune is written into the H1T plan as well. `windows.power.high` cannot be switched while the H1T plan is active (`h1t_plan_active`); in one run (config, tab start) the config guard drops it in favour of the H1T plan, and "Recommended" picks the H1T plan instead of High performance. The Energie page treats the plan as owned while the tweak is applied.
 
 ## Runtime and recovery
 

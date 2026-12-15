@@ -178,7 +178,9 @@ function Save-Journal($State, [string]$Path) {
 }
 
 function Get-TweakerStatus {
-    [pscustomobject]@{ powerScheme=(Get-PowerState); fiveMProcesses=@(Get-FiveMProcesses) }
+    # powerScheme: the user's own plan (also while the H1T plan is active); h1tPlan: the H1T plan is active.
+    $active = Get-PowerState
+    [pscustomobject]@{ powerScheme=$(if ($active -eq $script:H1TPlanGuid) { Get-OptimizationPlanBase } else { $active }); h1tPlan=($active -eq $script:H1TPlanGuid); fiveMProcesses=@(Get-FiveMProcesses) }
 }
 
 function Invoke-TweakerPerformance {
@@ -207,6 +209,8 @@ function Invoke-TweakerPerformance {
             if ($null -ne $state -and $state.status -ne 'restored') { throw 'existing_backup_restore_first' }
             if ($Id -eq 'windows.power.high') {
                 Assert-Administrator
+                # The H1T plan is a copy of the plan it replaces: switching plans now would leave it without a way back.
+                if ((Get-PowerState) -eq $script:H1TPlanGuid) { throw 'h1t_plan_active' }
                 $before = Get-PowerState
                 if ($before -eq $script:HighPerformance) { return [pscustomobject]@{id=$Id;status='unchanged'} }
                 $available = Invoke-PowerCfg @('/list')
@@ -233,6 +237,7 @@ function Invoke-TweakerPerformance {
             if ($null -eq $state -and $Id -eq 'windows.power.high' -and -not $ExpectedRecoveryId) {
                 Assert-Administrator
                 $balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'
+                if ((Get-PowerState) -eq $script:H1TPlanGuid) { throw 'h1t_plan_active' }
                 if ((Get-PowerState) -ne $script:HighPerformance) { return [pscustomobject]@{id=$Id;status='restored'} }
                 New-TweakerRestorePoint
                 $null = Invoke-PowerCfg @('/setactive', $balanced)
@@ -246,6 +251,7 @@ function Invoke-TweakerPerformance {
             if ($Id -eq 'windows.power.high') {
                 Assert-Administrator
                 $current = Get-PowerState
+                if ($current -eq $script:H1TPlanGuid) { throw 'h1t_plan_active' }
                 if ($current -ne $state.before) {
                     if ($current -ne $script:HighPerformance) { throw 'external_change_detected' }
                     $original = ([guid]$state.before).ToString()

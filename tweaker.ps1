@@ -88,7 +88,12 @@ try {
     function Test-Applied([string]$TweakId, $Live) {
         if ($TweakId -in @((Get-OptimizationCatalog).id)) { return Test-TweakerOptimizationApplied $TweakId }
         if ($TweakId.StartsWith('keyboard.')) { return Test-TweakerKeyboardApplied $TweakId }
-        if ($TweakId -eq 'windows.power.high') { return $Live.powerScheme -eq '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
+        if ($TweakId -eq 'windows.power.high') {
+            if ($Live.powerScheme -eq '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c') { return $true }
+            # Not switchable while the H1T plan is active (shown on the card as the reason).
+            if ($Live.h1tPlan) { throw 'h1t_plan_active' }
+            return $false
+        }
         return @($Live.fiveMProcesses).Count -gt 0 -and @($Live.fiveMProcesses | Where-Object { $_.priority -ne 'High' }).Count -eq 0
     }
     $result = switch ($Action) {

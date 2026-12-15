@@ -73,3 +73,16 @@ test('Windows PowerShell: the system check reads the stability facts from the ev
   assert.ok(r.facts.gpuDriverAgeDays === null || Number.isInteger(r.facts.gpuDriverAgeDays));
   assert.ok(r.facts.antiCheatHvci === null || typeof r.facts.antiCheatHvci === 'boolean');
 });
+
+test('the H1T plan replaces High performance in one run, unless the plan itself is left out', () => {
+  const both = [tw('windows.power.h1t'), tw('windows.power.high'), tw('windows.menu.instant')];
+  for (const facts of [null, healthy]) {
+    const g = guard(facts, both);
+    assert.deepEqual(g.skipped.map((s) => [s.tweak.id, s.reasons[0].key]), [['windows.power.high', 'h1t_plan']]);
+    assert.equal(g.allowed.map((x) => x.id).join(','), 'windows.power.h1t,windows.menu.instant');
+  }
+  // Laptop: the plan is left out, so High performance is not replaced by it (it has its own laptop handling elsewhere).
+  const laptop = guard({ ...healthy, laptop: true }, both).skipped.map((s) => [s.tweak.id, s.reasons[0].key]);
+  assert.deepEqual(laptop, [['windows.power.h1t', 'laptop']]);
+  for (const lang of ['de', 'en', 'it']) assert.ok(TEXT[lang].reasons.h1t_plan(), lang);
+});

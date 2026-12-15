@@ -89,7 +89,7 @@ function Save-PowerOriginal($Original) {
 }
 
 # Values that an applied tweak changed belong to its backup; changing them here would make that tweak's restore fail.
-$script:PowerOwners = @{ plan = @('windows.power.high'); sleepAc = @('windows.power.profile','windows.power.extras') }
+$script:PowerOwners = @{ plan = @('windows.power.high','windows.power.h1t'); sleepAc = @('windows.power.profile','windows.power.extras') }
 function Get-PowerOwners {
     $dir = Join-Path $env:LOCALAPPDATA 'Tweaker\Performance'
     $out = [ordered]@{}

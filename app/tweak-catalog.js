@@ -3,6 +3,27 @@
   const catalog = [
   {
     "description": {
+      "en": "Creates the power plan “H1T.CC Gaming” as a copy of your active plan and activates it. The CPU clocks up as soon as there is load and does not drop during short pauses, turbo kicks in right away, all cores stay active (except on X3D CPUs with two chiplets and CPUs with efficiency cores), and USB, PCIe and Wi-Fi power saving and sleep are off. Applies on mains power only; battery values stay. Settings your PC does not have are skipped. Switching off activates your previous plan again and deletes the copy. Higher power draw and heat; no FPS promise.",
+      "de": "Legt den eigenen Energieplan „H1T.CC Gaming“ als Kopie deines aktiven Plans an und aktiviert ihn. Die CPU taktet bei Last sofort hoch und fällt bei kurzen Pausen nicht gleich ab, Turbo greift sofort, alle Kerne bleiben aktiv (außer bei X3D-CPUs mit zwei Chiplets und CPUs mit Effizienzkernen), USB-, PCIe- und WLAN-Energiesparen und Standby sind aus. Gilt nur am Netzteil, die Akkuwerte bleiben. Was dein PC nicht hat, wird übersprungen. Ausschalten aktiviert deinen bisherigen Plan wieder und löscht die Kopie. Mehr Stromverbrauch und Wärme; kein FPS-Versprechen.",
+      "it": "Crea il piano energetico “H1T.CC Gaming” come copia del piano attivo e lo attiva. La CPU sale di frequenza appena c’è carico e non scende nelle brevi pause, il turbo interviene subito, tutti i core restano attivi (tranne sulle CPU X3D con due chiplet e sulle CPU con core efficienti) e il risparmio energetico di USB, PCIe e Wi-Fi e la sospensione sono disattivati. Vale solo con alimentazione da rete; i valori a batteria restano. Le impostazioni che il PC non ha vengono saltate. Disattivandolo torna attivo il piano precedente e la copia viene eliminata. Più consumo e calore; nessuna promessa di FPS."
+    },
+    "bulkSafe": false,
+    "id": "windows.power.h1t",
+    "risk": "medium",
+    "category": "performance",
+    "requiresAdmin": true,
+    "name": {
+      "en": "H1T.CC gaming power plan",
+      "de": "H1T.CC Gaming-Energieplan",
+      "it": "Piano energetico H1T.CC Gaming"
+    },
+    "requiresRestart": false,
+    "reversible": true,
+    "available": true,
+    "stateError": null
+  },
+  {
+    "description": {
       "en": "Sets minimum CPU performance to 100% and sleep to Never in the current plan, on AC power only. More heat, power and fan noise; no FPS promise.",
       "de": "Setzt im aktiven Energieplan die minimale CPU-Leistung auf 100% und Standby auf Nie, nur am Netzteil. Mehr Verbrauch, Hitze und Luefter; kein FPS-Versprechen.",
       "it": "Imposta la CPU minima al 100% e sospensione Mai nel piano attivo, solo con alimentazione di rete. Piu consumi, calore e rumore; nessuna promessa FPS."

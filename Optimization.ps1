@@ -64,6 +64,7 @@ function Assert-OptimizationValue([string]$Field, $Value) {
         'DWord' {$Value.value -is [ValueType] -and $Value.value -isnot [bool] -and [decimal]$Value.value -ge 0 -and [decimal]$Value.value -le $d.maximum -and [decimal]$Value.value -eq [long]$Value.value}
         'String' {$Value.value -is [string] -and $Value.value.Length -le 1024 -and $Value.value -notmatch '[\x00-\x1f]'}
         'ServiceStart' {$Value.value -is [string] -and $Value.value -cmatch '^[234]\|[x01]$'}
+        'PowerPlan' {$Value.value -is [string] -and $Value.value -cmatch '^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$'}
         'Power' {$Value.value -is [string] -and $Value.value -cmatch '^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\|[0-9]{1,10}$' -and [decimal]$Value.value.Split('|')[1] -le 4294967295}
         {$_ -in @('Interfaces','Dns')} {Test-NetworkValue $d $Value.value}
         'QosSet' {$Value.value -in @('on','off')}
@@ -185,6 +186,10 @@ function Restore-OptimizationEntries($State,[string]$Path,[switch]$Checked) {
     $entries=@($entries | Sort-Object {if ((Get-OptimizationDefinition $_.field).adapter -eq 'service' -and (Get-OptimizationDefinition $_.field).part -eq 'start') {0} else {1}})
     foreach ($entry in $entries) {
         if (Test-OptimizationValueEqual $entry.before $entry.target) {continue}
+        # H1T plan: the saved plan was deleted in Windows meanwhile - go back to the default plan (Balanced) instead.
+        if ((Get-OptimizationDefinition $entry.field).adapter -eq 'powerplan' -and -not (Test-OptimizationPlanExists $entry.before.value)) {
+            $entry.before=[pscustomobject]@{exists=$true;kind='PowerPlan';value='381b4222-f694-41f0-9685-ff5bb260df2e'}
+        }
         $current=Get-OptimizationValue $entry.field
         if (Test-OptimizationValueEqual $current $entry.before) {continue}
         if (-not (Test-OptimizationOwnedValue $entry $current)) {throw 'external_change_detected'}
@@ -204,6 +209,11 @@ function Get-OptimizationDefault([string]$Field,$Current) {
     }
     # Program graphics preference: only our part goes, other parts of the value stay.
     if ($d.adapter -eq 'gpupref') {return Get-OptimizationGpuValue $Current $false}
+    # H1T plan without a backup: back to the Windows default plan (Balanced); another active plan stays.
+    if ($d.adapter -eq 'powerplan') {
+        if ($Current.value -ne $script:H1TPlanGuid) {return $Current}
+        return [pscustomobject]@{exists=$true;kind='PowerPlan';value='381b4222-f694-41f0-9685-ff5bb260df2e'}
+    }
     if ($d.adapter -eq 'task') {
         if (-not $Current.exists) {return $Current}
         return [pscustomobject]@{exists=$true;kind='DWord';value=1}

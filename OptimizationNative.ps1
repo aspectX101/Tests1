@@ -54,9 +54,28 @@ function Initialize-OptimizationPowerApi {
     if ('Tweaker.PowerSettings' -as [type]) {return}
     Add-Type -TypeDefinition @'
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 namespace Tweaker {
  public static class PowerSettings {
+  [DllImport("kernel32.dll")] static extern bool GetSystemCpuSetInformation(IntPtr info, uint length, out uint returned, IntPtr process, uint flags);
+  // [highest efficiency class, number of last-level caches]: >0 means performance + efficiency cores,
+  // 2 caches on a Ryzen = two chiplets. Read from SYSTEM_CPU_SET_INFORMATION (Type 0 = CpuSet).
+  public static int[] CpuLayout() {
+   uint length; GetSystemCpuSetInformation(IntPtr.Zero,0,out length,IntPtr.Zero,0);
+   if (length==0 || length>1048576) return new int[] {0,0};
+   var p=Marshal.AllocHGlobal((int)length);
+   try {
+    if (!GetSystemCpuSetInformation(p,length,out length,IntPtr.Zero,0)) return new int[] {0,0};
+    int offset=0,efficiency=0; var caches=new HashSet<byte>();
+    while (offset+19<=length) {
+     int size=Marshal.ReadInt32(p,offset);
+     if (Marshal.ReadInt32(p,offset+4)==0) {caches.Add(Marshal.ReadByte(p,offset+16));efficiency=Math.Max(efficiency,(int)Marshal.ReadByte(p,offset+18));}
+     if (size<=0) break; offset+=size;
+    }
+    return new int[] {efficiency,caches.Count};
+   } finally {Marshal.FreeHGlobal(p);}
+  }
   [DllImport("powrprof.dll")] public static extern uint PowerReadACValueIndex(IntPtr root, ref Guid scheme, ref Guid subgroup, ref Guid setting, out uint value);
   [DllImport("powrprof.dll")] public static extern uint PowerWriteACValueIndex(IntPtr root, ref Guid scheme, ref Guid subgroup, ref Guid setting, uint value);
   [DllImport("powrprof.dll")] public static extern uint PowerSetActiveScheme(IntPtr root, ref Guid scheme);
@@ -85,6 +104,111 @@ function Invoke-OptimizationPowerFallback([uint32]$Code,[string[]]$Arguments) {
         $why=[string]$_.Exception.Data['detail']; if (-not $why) {$why=$_.Exception.Message}
     }
     throw (New-TweakerError (Get-OptimizationPowerError $Code) ('Windows power API error {0} (0x{0:X}); {1}' -f $Code,$why))
+}
+# Power setting helpers (AC = on mains). Read gives $null when this PC does not have the setting.
+function Read-OptimizationPowerIndex([string]$Scheme,[string]$Subgroup,[string]$Setting) {
+    Initialize-OptimizationPowerApi
+    $g=[guid]$Scheme;$sub=[guid]$Subgroup;$set=[guid]$Setting;$index=[uint32]0
+    if ([Tweaker.PowerSettings]::PowerReadACValueIndex([IntPtr]::Zero,[ref]$g,[ref]$sub,[ref]$set,[ref]$index) -ne 0) {return $null}
+    return [long]$index
+}
+function Write-OptimizationPowerIndex([string]$Scheme,[string]$Subgroup,[string]$Setting,[long]$Value) {
+    Initialize-OptimizationPowerApi
+    $g=[guid]$Scheme;$sub=[guid]$Subgroup;$set=[guid]$Setting
+    $code=[Tweaker.PowerSettings]::PowerWriteACValueIndex([IntPtr]::Zero,[ref]$g,[ref]$sub,[ref]$set,[uint32]$Value)
+    if ($code -ne 0) {Invoke-OptimizationPowerFallback $code @('/setacvalueindex',$Scheme,$Subgroup,$Setting,[string]$Value)}
+}
+# Activating a plan (again) is also what makes Windows use its changed values.
+function Set-OptimizationActivePlan([string]$Scheme) {
+    Initialize-OptimizationPowerApi
+    $g=[guid]$Scheme
+    $code=[Tweaker.PowerSettings]::PowerSetActiveScheme([IntPtr]::Zero,[ref]$g)
+    if ($code -ne 0) {Invoke-OptimizationPowerFallback $code @('/setactive',$Scheme)}
+}
+function Test-OptimizationPlanExists([string]$Scheme) {
+    (Invoke-PowerCfg @('/list')) -match [regex]::Escape($Scheme)
+}
+function Get-OptimizationCpuLayout {
+    Initialize-OptimizationPowerApi
+    $layout=[Tweaker.PowerSettings]::CpuLayout()
+    [pscustomobject]@{efficiencyClasses=$layout[0];lastLevelCaches=$layout[1];name=(@(Get-CimInstance Win32_Processor | ForEach-Object Name) -join ', ')}
+}
+
+# H1T.CC gaming power plan: a copy of the user's active plan with tuned mains (AC) values; battery values stay.
+# The tweak's value is the active plan. Applying copies the active plan under a fixed GUID, writes the values and
+# activates the copy; restoring activates the saved plan again and deletes the copy.
+$script:H1TPlanGuid='bbaca4cb-9e53-450e-b79d-5cfa44e36f5f'
+$script:H1TPlanName='H1T.CC Gaming'
+$script:H1TPlanProcessor='54533251-82be-4824-96c1-47b60b740d00'
+$script:H1TPlanSettings=@(
+    # Clock control ("governor"): boost right away, step up at once, step down slowly.
+    @{key='boost';sub=$script:H1TPlanProcessor;setting='be337238-0d82-4146-a960-4f3749d470c7';value=2}     # boost mode: aggressive
+    @{key='epp';sub=$script:H1TPlanProcessor;setting='36687f9e-e3a5-4dbf-b1dc-15eb381c6863';value=0}       # energy/performance preference: performance
+    @{key='incThreshold';sub=$script:H1TPlanProcessor;setting='06cadf0e-64ed-448a-8927-ce7bf90eb35d';value=10}
+    @{key='decThreshold';sub=$script:H1TPlanProcessor;setting='12a0ab44-fe28-4fa9-b3bd-4b64f44960a6';value=5}
+    @{key='incTime';sub=$script:H1TPlanProcessor;setting='984cf492-3bed-4488-a8f9-4286c97bf5aa';value=1}
+    @{key='decTime';sub=$script:H1TPlanProcessor;setting='d8edeb9b-95cf-4f95-a73c-b061973693c8';value=3}
+    @{key='incPolicy';sub=$script:H1TPlanProcessor;setting='465e1f50-b610-473a-ab58-00d1077dc418';value=2}  # rocket: straight to the top
+    @{key='decPolicy';sub=$script:H1TPlanProcessor;setting='40fbefc7-2e9d-4d25-a185-0cfd8574bac6';value=1}  # single step down
+    @{key='parking';sub=$script:H1TPlanProcessor;setting='0cc5b647-c1df-4637-891a-dec35c318583';value=100}  # all cores unparked
+    @{key='usb';sub='2a737441-1930-4402-8d77-b2bebba308a3';setting='48e6b7a6-50f5-4782-a5d4-53bb8f07e226';value=0}
+    @{key='pcie';sub='501a4d13-42af-4429-9fd1-a8218c268e20';setting='ee12f906-d277-404b-b6da-e5fa1a576df5';value=0}
+    @{key='wifi';sub='19cbb8fa-5279-450e-9fac-8a3d5fedd0c1';setting='12bbebe6-58d6-4636-95bb-3217ef867c1a';value=0}  # maximum performance
+    @{key='sleep';sub='238c9fa8-0aad-41ed-83f4-97be242c8f20';setting='29f6c1db-86da-48c5-9fdb-f2b67b1f44da';value=0}
+    @{key='disk';sub='0012ee47-9041-4b5d-9b77-535fba8b1442';setting='6738e2c4-e8a5-4a42-b16a-e040e769756e';value=0}
+)
+# Core parking is wanted on X3D CPUs with two chiplets (games stay on the large-cache cores) and on CPUs with
+# performance and efficiency cores (Windows places the load itself): there the plan keeps the copied value.
+function Test-OptimizationKeepParking {
+    $cpu=Get-OptimizationCpuLayout
+    ($cpu.efficiencyClasses -gt 0) -or ($cpu.name -match 'X3D' -and $cpu.lastLevelCaches -gt 1)
+}
+# The user's own plan: the active one, or while the H1T plan is active, the plan it was copied from (from its
+# backup). The power tweaks of the other cards keep working on that plan.
+function Get-OptimizationPlanBase {
+    $active=Get-PowerState
+    if ($active -ne $script:H1TPlanGuid) {return $active}
+    try {
+        $state=Get-Content -LiteralPath (Join-Path $script:PerformanceStateDirectory 'windows.power.h1t.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+        $before=[string]@($state.entries)[0].before.value
+        if ($state.status -in @('applied','pending') -and $before -cmatch '^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$' -and $before -ne $script:H1TPlanGuid) {return $before}
+    } catch { # No readable backup: the active plan is all there is.
+    }
+    return $active
+}
+function New-OptimizationH1TPlan {
+    $base=Get-PowerState
+    if ($base -eq $script:H1TPlanGuid) {return}
+    # A copy left over from an interrupted run is replaced by a fresh one.
+    if (Test-OptimizationPlanExists $script:H1TPlanGuid) {$null=Invoke-PowerCfg @('/delete',$script:H1TPlanGuid)}
+    $null=Invoke-PowerCfg @('/duplicatescheme',$base,$script:H1TPlanGuid)
+    try {
+        $null=Invoke-PowerCfg @('/changename',$script:H1TPlanGuid,$script:H1TPlanName)
+        $keepParking=Test-OptimizationKeepParking
+        foreach ($s in $script:H1TPlanSettings) {
+            if ($s.key -eq 'parking' -and $keepParking) {continue}
+            # Settings this PC does not have are left out.
+            if ($null -eq (Read-OptimizationPowerIndex $script:H1TPlanGuid $s.sub $s.setting)) {continue}
+            Write-OptimizationPowerIndex $script:H1TPlanGuid $s.sub $s.setting $s.value
+            if ((Read-OptimizationPowerIndex $script:H1TPlanGuid $s.sub $s.setting) -ne $s.value) {throw 'power_setting_write_failed'}
+        }
+        Set-OptimizationActivePlan $script:H1TPlanGuid
+    } catch {
+        $failure=$_
+        try {
+            if ((Get-PowerState) -eq $script:H1TPlanGuid) {Set-OptimizationActivePlan $base}
+            $null=Invoke-PowerCfg @('/delete',$script:H1TPlanGuid)
+        } catch { # The copy stays inactive; the next apply replaces it.
+        }
+        throw $failure
+    }
+}
+function Remove-OptimizationH1TPlan([string]$Scheme) {
+    if ((Get-PowerState) -ne $Scheme) {
+        if (-not (Test-OptimizationPlanExists $Scheme)) {throw 'power_plan_missing'}
+        Set-OptimizationActivePlan $Scheme
+    }
+    if (Test-OptimizationPlanExists $script:H1TPlanGuid) {$null=Invoke-PowerCfg @('/delete',$script:H1TPlanGuid)}
 }
 function Get-OptimizationRegistryValue($Definition) {
     $hive=[Microsoft.Win32.RegistryKey]::OpenBaseKey($Definition.hive,'Registry64');$key=$null
@@ -181,11 +305,13 @@ function Get-OptimizationNativeValue($D) {
             return [pscustomobject]@{exists=$true;kind='DWord';value=[int][bool]$tasks[0].Settings.Enabled}
         }
         'power' {
-            Initialize-OptimizationPowerApi
-            $scheme=[guid](Get-PowerState);$sub=[guid]$D.subgroup;$setting=[guid]$D.setting;$index=[uint32]0
-            if ([Tweaker.PowerSettings]::PowerReadACValueIndex([IntPtr]::Zero,[ref]$scheme,[ref]$sub,[ref]$setting,[ref]$index) -ne 0) {throw 'power_setting_unavailable'}
-            return [pscustomobject]@{exists=$true;kind='Power';value=($scheme.ToString()+'|'+$index)}
+            # Always the user's own plan, also while the H1T plan is active.
+            $scheme=Get-OptimizationPlanBase
+            $index=Read-OptimizationPowerIndex $scheme $D.subgroup $D.setting
+            if ($null -eq $index) {throw 'power_setting_unavailable'}
+            return [pscustomobject]@{exists=$true;kind='Power';value=($scheme+'|'+$index)}
         }
+        'powerplan' {return [pscustomobject]@{exists=$true;kind='PowerPlan';value=(Get-PowerState)}}
         'hibernate' {
             Initialize-OptimizationPowerApi
             $parts=@([string][int][Tweaker.PowerSettings]::HiberFilePresent())
@@ -206,6 +332,7 @@ function Get-OptimizationNativeTarget($D,$Current) {
     if ($D.adapter -in @('ifreg','dns','qos')) {return Get-NetworkNativeTarget $D $Current}
     if ($D.adapter -eq 'task' -and -not $Current.exists) {return $Current}
     if ($D.adapter -eq 'gpupref') {return Get-OptimizationGpuValue $Current $true}
+    if ($D.adapter -eq 'powerplan') {return [pscustomobject]@{exists=$true;kind='PowerPlan';value=$script:H1TPlanGuid}}
     $value=$D.target
     switch ($D.kind) {
         'ServiceStart' {$value=([string]$D.target+'|'+$Current.value.Split('|')[1])}
@@ -253,13 +380,18 @@ function Set-OptimizationNativeValue($D,$Value) {
             else {$null=Disable-ScheduledTask -TaskPath $D.path -TaskName $D.name -ErrorAction Stop}
         }
         'power' {
-            Initialize-OptimizationPowerApi
-            $parts=$Value.value.Split('|');$scheme=[guid]$parts[0];$sub=[guid]$D.subgroup;$setting=[guid]$D.setting
-            if ((Get-PowerState) -ne $scheme.ToString()) {throw 'power_plan_changed'}
-            $code=[Tweaker.PowerSettings]::PowerWriteACValueIndex([IntPtr]::Zero,[ref]$scheme,[ref]$sub,[ref]$setting,[uint32]$parts[1])
-            if ($code -ne 0) {Invoke-OptimizationPowerFallback $code @('/setacvalueindex',$scheme.ToString(),$sub.ToString(),$setting.ToString(),$parts[1])}
-            $code=[Tweaker.PowerSettings]::PowerSetActiveScheme([IntPtr]::Zero,[ref]$scheme)
-            if ($code -ne 0) {Invoke-OptimizationPowerFallback $code @('/setactive',$scheme.ToString())}
+            $parts=$Value.value.Split('|');$scheme=$parts[0]
+            if ((Get-OptimizationPlanBase) -ne $scheme) {throw 'power_plan_changed'}
+            Write-OptimizationPowerIndex $scheme $D.subgroup $D.setting ([long]$parts[1])
+            # While the H1T plan is active, a setting it does not tune itself is written there too, so it works now.
+            $active=Get-PowerState
+            if ($active -ne $scheme -and $D.setting -notin @($script:H1TPlanSettings | ForEach-Object {$_.setting})) {
+                Write-OptimizationPowerIndex $active $D.subgroup $D.setting ([long]$parts[1])
+            }
+            Set-OptimizationActivePlan $active
+        }
+        'powerplan' {
+            if ($Value.value -eq $script:H1TPlanGuid) {New-OptimizationH1TPlan} else {Remove-OptimizationH1TPlan $Value.value}
         }
         'hibernate' {
             $p=$Value.value.Split('|')

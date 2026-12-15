@@ -13,20 +13,21 @@ test('every rule names a real catalog tweak and every reason is translated in al
 });
 test('desktop with SSD, Wi-Fi, normal DNS and no Xbox app gets the full desktop selection', () => {
   const r = ids(recommendTweaks(desktop, catalog));
-  for (const id of ['windows.power.high','network.nic.powersave.off','network.wifisense.off','network.teredo.off','network.dns.fast','windows.hibernate.off','network.winsock.udp']) assert.ok(r.includes(id), id);
+  for (const id of ['windows.power.h1t','network.nic.powersave.off','network.wifisense.off','network.teredo.off','network.dns.fast','windows.hibernate.off','network.winsock.udp']) assert.ok(r.includes(id), id);
+  assert.ok(!r.includes('windows.power.high'), 'the H1T plan replaces High performance');
   for (const id of ['windows.prefetch.off','windows.cpu.unpark','windows.gpu.tdr','network.nagle.off','keyboard.mouse.speed.native']) assert.ok(!r.includes(id), id);
 });
 test('laptop, Xbox app, custom DNS and HDD are respected', () => {
   const r = recommendTweaks({laptop:true, systemDisk:'HDD', wifi:true, customDns:true, xboxApp:true, cpu:{name:'AMD Ryzen 7 7800X3D'}}, catalog);
   const picks = ids(r);
-  for (const id of ['windows.power.high','network.nic.powersave.off','windows.hibernate.off','network.teredo.off','network.dns.fast']) assert.ok(!picks.includes(id), id);
+  for (const id of ['windows.power.h1t','network.nic.powersave.off','windows.hibernate.off','network.teredo.off','network.dns.fast']) assert.ok(!picks.includes(id), id);
   const why = Object.fromEntries(r.skips.map((s) => [s.id, s.reason]));
-  assert.equal(why['windows.power.high'], 'laptop_battery'); assert.equal(why['network.teredo.off'], 'xbox_app_needs_teredo');
+  assert.equal(why['windows.power.h1t'], 'laptop_battery'); assert.equal(why['network.teredo.off'], 'xbox_app_needs_teredo');
   assert.equal(why['network.dns.fast'], 'custom_dns'); assert.equal(why['windows.prefetch.off'], 'hdd_keeps_prefetch'); assert.equal(why['windows.cpu.unpark'], 'x3d_cpu');
 });
 test('unknown facts never lead to a hardware-dependent pick; unavailable tweaks are never picked', () => {
   const picks = ids(recommendTweaks({}, catalog));
-  for (const id of ['windows.power.high','network.nic.powersave.off','network.wifisense.off','network.teredo.off','network.dns.fast','windows.hibernate.off']) assert.ok(!picks.includes(id), id);
+  for (const id of ['windows.power.h1t','network.nic.powersave.off','network.wifisense.off','network.teredo.off','network.dns.fast','windows.hibernate.off']) assert.ok(!picks.includes(id), id);
   const off = catalog.map((t) => t.id === 'network.throttle.off' ? {...t, available:false} : t);
   const r = recommendTweaks(desktop, off);
   assert.ok(!ids(r).includes('network.throttle.off')); assert.equal(r.skips.find((s) => s.id === 'network.throttle.off').reason, 'unavailable');

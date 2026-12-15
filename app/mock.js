@@ -238,7 +238,7 @@
   function powerOut(lang) {
     return { ok: true, active: power.active, plans: power.plans.map(([guid, n]) => ({ guid, name: n[lang] || n.en, active: guid === power.active })),
       timeouts: JSON.parse(JSON.stringify(power.values)), choices: SECONDS, battery: { present: false, onAc: true, percent: null },
-      hasBackup: !!power.original, owners: { plan: owned(['windows.power.high']), sleepAc: owned(['windows.power.profile', 'windows.power.extras']) } };
+      hasBackup: !!power.original, owners: { plan: owned(['windows.power.high', 'windows.power.h1t']), sleepAc: owned(['windows.power.profile', 'windows.power.extras']) } };
   }
   function powerAction(req, lang) {
     const keep = () => { if (!power.original) power.original = { active: power.active, values: JSON.parse(JSON.stringify(power.values)) }; };

@@ -18,7 +18,8 @@
   const RULES = [
     // Windows
     ['windows.gamemode.on', () => ['pick', 'baseline']],
-    ['windows.power.high', (f) => desk(f, 'desktop_power')],
+    ['windows.power.h1t', (f) => desk(f, 'desktop_power')],
+    ['windows.power.high', () => ['skip', 'h1t_plan']],
     ['windows.hibernate.off', (f) => (f.laptop === false && f.systemDisk === 'SSD' ? ['pick', 'desktop_hibernate'] : ['skip', f.laptop ? 'laptop_battery' : 'unknown_chassis'])],
     ['windows.gamebar.quiet', () => ['pick', 'baseline_quiet']],
     ['windows.suggestions.off', () => ['pick', 'background_ads']],
@@ -114,7 +115,7 @@
       laptop: 'Laptop', desktop: 'Desktop', unknown: 'unbekannt', wifi: 'WLAN', lan: 'LAN', xbox: 'Xbox-App', customDns: 'eigener DNS', ram: (g) => `${Math.round(g)} GB RAM`,
       reasons: {
         baseline: 'Sinnvolle Grundeinstellung für jeden Spiele-PC.', baseline_quiet: 'Weniger Game-Bar-Hinweise während des Spielens.', background_ads: 'Keine App-Vorschläge und Werbe-Installationen im Hintergrund.',
-        desktop_power: 'Desktop am Netzteil: volle Leistung ohne Akku-Nachteil.', desktop_nic: 'Desktop: Netzwerkkarte soll nie zum Stromsparen abschalten.', desktop_hibernate: 'Desktop mit SSD: Ruhezustand wird nicht gebraucht, spart Speicherplatz.',
+        desktop_power: 'Desktop am Netzteil: volle Leistung ohne Akku-Nachteil.', h1t_plan: 'Der H1T.CC Gaming-Energieplan ersetzt den Plan „Hohe Leistung“.', desktop_nic: 'Desktop: Netzwerkkarte soll nie zum Stromsparen abschalten.', desktop_hibernate: 'Desktop mit SSD: Ruhezustand wird nicht gebraucht, spart Speicherplatz.',
         network_gaming: 'Keine Netzwerkdrossel, wenn Musik im Hintergrund läuft.', udp_game: 'FiveM nutzt UDP: Pakete gehen über den schnellen Pfad.', background_upload: 'Kein Teilen von Updates mit fremden PCs im Hintergrund.',
         wifi_present: 'WLAN-Karte gefunden: keine automatischen Hotspot-Verbindungen.', no_xbox_app: 'Keine Xbox-App installiert: IPv6-Tunnel werden nicht gebraucht.', dhcp_dns: 'Kein eigener DNS eingerichtet: schnellster öffentlicher DNS bringt schnellere Namensauflösung.',
         mouse_precision: 'Gleichmäßige Mausbewegung in Menüs und Spielen ohne Raw Input.',
@@ -131,7 +132,7 @@
       laptop: 'Laptop', desktop: 'Desktop', unknown: 'unknown', wifi: 'Wi-Fi', lan: 'LAN', xbox: 'Xbox app', customDns: 'custom DNS', ram: (g) => `${Math.round(g)} GB RAM`,
       reasons: {
         baseline: 'Sensible baseline for every gaming PC.', baseline_quiet: 'Fewer Game Bar tips while you play.', background_ads: 'No app suggestions or promoted installs in the background.',
-        desktop_power: 'Desktop on mains power: full performance without a battery penalty.', desktop_nic: 'Desktop: the network card should never sleep to save power.', desktop_hibernate: 'Desktop with SSD: hibernation is not needed and frees disk space.',
+        desktop_power: 'Desktop on mains power: full performance without a battery penalty.', h1t_plan: 'The H1T.CC gaming power plan replaces the High performance plan.', desktop_nic: 'Desktop: the network card should never sleep to save power.', desktop_hibernate: 'Desktop with SSD: hibernation is not needed and frees disk space.',
         network_gaming: 'No network throttling while music plays in the background.', udp_game: 'FiveM uses UDP: packets take the fast path.', background_upload: 'No sharing of updates with other PCs in the background.',
         wifi_present: 'Wi-Fi card found: no automatic hotspot connections.', no_xbox_app: 'No Xbox app installed: IPv6 tunnels are not needed.', dhcp_dns: 'No custom DNS set up: the fastest public DNS speeds up lookups.',
         mouse_precision: 'Consistent mouse movement in menus and games without raw input.',
@@ -148,7 +149,7 @@
       laptop: 'Portatile', desktop: 'Desktop', unknown: 'sconosciuto', wifi: 'Wi-Fi', lan: 'LAN', xbox: 'App Xbox', customDns: 'DNS personalizzato', ram: (g) => `${Math.round(g)} GB RAM`,
       reasons: {
         baseline: 'Impostazione di base utile per ogni PC da gioco.', baseline_quiet: 'Meno suggerimenti della Game Bar mentre giochi.', background_ads: 'Nessun suggerimento di app o installazione promossa in background.',
-        desktop_power: 'Desktop alimentato da rete: piene prestazioni senza svantaggi per la batteria.', desktop_nic: 'Desktop: la scheda di rete non deve mai spegnersi per risparmio.', desktop_hibernate: 'Desktop con SSD: l’ibernazione non serve e libera spazio.',
+        desktop_power: 'Desktop alimentato da rete: piene prestazioni senza svantaggi per la batteria.', h1t_plan: 'Il piano energetico H1T.CC Gaming sostituisce il piano Prestazioni elevate.', desktop_nic: 'Desktop: la scheda di rete non deve mai spegnersi per risparmio.', desktop_hibernate: 'Desktop con SSD: l’ibernazione non serve e libera spazio.',
         network_gaming: 'Nessuna limitazione di rete con musica in sottofondo.', udp_game: 'FiveM usa UDP: i pacchetti prendono il percorso rapido.', background_upload: 'Nessuna condivisione di aggiornamenti con altri PC in background.',
         wifi_present: 'Scheda Wi-Fi trovata: nessuna connessione automatica agli hotspot.', no_xbox_app: 'App Xbox non installata: i tunnel IPv6 non servono.', dhcp_dns: 'Nessun DNS personalizzato: il DNS pubblico più veloce accelera la risoluzione.',
         mouse_precision: 'Movimento del mouse uniforme in menu e giochi senza raw input.',

@@ -170,7 +170,8 @@ function Test-RecoveryReady($Record) {
         Assert-OptimizationRestore $state
     } elseif ($state.id -eq 'windows.power.high') {
         $null = [guid]$state.before
-        $current = Get-PowerState
+        # While the H1T plan is active, its saved plan counts (Revert All restores the H1T plan first, it is newer).
+        $current = Get-OptimizationPlanBase
         if ($current -ne $state.before -and $current -ne $script:HighPerformance) { return 'external_change_detected' }
     } elseif ($state.id.StartsWith('keyboard.')) {
         $fields = @(Get-KeyboardFields $state.id)

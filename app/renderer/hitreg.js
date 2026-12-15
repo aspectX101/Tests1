@@ -5,7 +5,7 @@
 // Tweaks shown under Hitreg Boost (own hitreg.* entries plus the matching ones from other tabs; one shared switch state).
 const HITREG_IDS = ['hitreg.nic.latency', 'hitreg.qos.fivem', 'hitreg.timer.global', 'hitreg.input.power', 'hitreg.fivem.priority',
   'network.throttle.off', 'network.winsock.udp', 'network.nic.powersave.off', 'network.delivery.off', 'windows.mmcss.latency',
-  'windows.foreground', 'windows.legacy.fps', 'windows.capture.off', 'keyboard.mouse.accel.off', 'windows.power.high'];
+  'windows.foreground', 'windows.legacy.fps', 'windows.capture.off', 'keyboard.mouse.accel.off', 'windows.power.h1t'];
 const HITREG_KEYS = {KeyW:'W',KeyA:'A',KeyS:'S',KeyD:'D',Space:'Space',ShiftLeft:'L Shift',ShiftRight:'R Shift',KeyE:'E',KeyR:'R'};
 const hitreg = {open:new Set(['test']),held:new Set(),counts:{},peak:0,target:'',running:false,live:[],result:null,error:null,facts:null};
 

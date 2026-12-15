@@ -1,6 +1,28 @@
 {
   "tweaks": [
     {
+      "id": "windows.power.h1t",
+      "category": "performance",
+      "scope": "system",
+      "risk": "medium",
+      "bulkSafe": false,
+      "requiresAdmin": true,
+      "restart": false,
+      "name": {
+        "de": "H1T.CC Gaming-Energieplan",
+        "en": "H1T.CC gaming power plan",
+        "it": "Piano energetico H1T.CC Gaming"
+      },
+      "description": {
+        "de": "Legt den eigenen Energieplan \u201eH1T.CC Gaming\u201c als Kopie deines aktiven Plans an und aktiviert ihn. Die CPU taktet bei Last sofort hoch und f\u00e4llt bei kurzen Pausen nicht gleich ab, Turbo greift sofort, alle Kerne bleiben aktiv (au\u00dfer bei X3D-CPUs mit zwei Chiplets und CPUs mit Effizienzkernen), USB-, PCIe- und WLAN-Energiesparen und Standby sind aus. Gilt nur am Netzteil, die Akkuwerte bleiben. Was dein PC nicht hat, wird \u00fcbersprungen. Ausschalten aktiviert deinen bisherigen Plan wieder und l\u00f6scht die Kopie. Mehr Stromverbrauch und W\u00e4rme; kein FPS-Versprechen.",
+        "en": "Creates the power plan \u201cH1T.CC Gaming\u201d as a copy of your active plan and activates it. The CPU clocks up as soon as there is load and does not drop during short pauses, turbo kicks in right away, all cores stay active (except on X3D CPUs with two chiplets and CPUs with efficiency cores), and USB, PCIe and Wi-Fi power saving and sleep are off. Applies on mains power only; battery values stay. Settings your PC does not have are skipped. Switching off activates your previous plan again and deletes the copy. Higher power draw and heat; no FPS promise.",
+        "it": "Crea il piano energetico \u201cH1T.CC Gaming\u201d come copia del piano attivo e lo attiva. La CPU sale di frequenza appena c\u2019\u00e8 carico e non scende nelle brevi pause, il turbo interviene subito, tutti i core restano attivi (tranne sulle CPU X3D con due chiplet e sulle CPU con core efficienti) e il risparmio energetico di USB, PCIe e Wi-Fi e la sospensione sono disattivati. Vale solo con alimentazione da rete; i valori a batteria restano. Le impostazioni che il PC non ha vengono saltate. Disattivandolo torna attivo il piano precedente e la copia viene eliminata. Pi\u00f9 consumo e calore; nessuna promessa di FPS."
+      },
+      "fields": [
+        "h1tPlan"
+      ]
+    },
+    {
       "id": "windows.power.profile",
       "category": "performance",
       "scope": "system",
@@ -2821,6 +2843,10 @@
       "kind": "String",
       "exe": "FiveM_b3570_GTAProcess.exe",
       "maximum": 4294967295
+    },
+    "h1tPlan": {
+      "adapter": "powerplan",
+      "kind": "PowerPlan"
     }
   }
 }

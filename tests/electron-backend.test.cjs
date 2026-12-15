@@ -11,12 +11,12 @@ test('all shipped catalog IDs reach the fixed CLI adapter, including new optimiz
     assert.ok(catalog.some(t => t.id === id));
     done(null, JSON.stringify({ ok: true, id, applied: true, restartRequired: true }), '');
   }, true);
-  assert.equal(catalog.length, 86);
+  assert.equal(catalog.length, 87);
   assert.equal(catalog.filter(t => t.id.startsWith('gaming.')).length, 8);
   assert.equal(catalog.filter(t => t.category === 'hitreg').length, 5);
   assert.equal(catalog.filter(t => t.category === 'keyboard').length, 8);
   assert.equal(catalog.filter(t => t.category === 'network').length, 12);
-  assert.equal(catalog.filter(t => t.category === 'performance').length, 41);
+  assert.equal(catalog.filter(t => t.category === 'performance').length, 42);
   for (const tw of catalog) for (const lang of ['de', 'en', 'it']) {
     assert.ok(tw.name[lang] && tw.description[lang]);
     assert.equal((await backend({ action: 'apply', id: tw.id, lang, confirmDataLoss: true })).id, tw.id);

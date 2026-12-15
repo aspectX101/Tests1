@@ -41,8 +41,8 @@
       loading: 'Lettura delle impostazioni di energia …', saved: 'Salvato', done: 'Ripristinato' },
   };
   // Tweaks that own a value of this page while applied (same list as Power.ps1), and the power tweaks shown below.
-  const OWNERS = { plan: ['windows.power.high'], sleepAc: ['windows.power.profile', 'windows.power.extras'] };
-  const TWEAKS = ['windows.power.high', 'windows.power.profile', 'windows.power.extras', 'windows.hibernate.off', 'windows.cpu.unpark', 'hitreg.input.power'];
+  const OWNERS = { plan: ['windows.power.high', 'windows.power.h1t'], sleepAc: ['windows.power.profile', 'windows.power.extras'] };
+  const TWEAKS = ['windows.power.h1t', 'windows.power.high', 'windows.power.profile', 'windows.power.extras', 'windows.hibernate.off', 'windows.cpu.unpark', 'hitreg.input.power'];
   const pw = { data: null, error: null, busy: null };
   const tx = () => TEXT[state.lang] || TEXT.en;
   const tweak = (id) => (state.tweaks || []).find((x) => x.id === id);

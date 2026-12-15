@@ -37,7 +37,7 @@ test('Power.ps1 is packaged, dispatched by the CLI, and the main process forward
   assert.match(read('app/main.js'), /layout, extra, setting, mode, seconds \}\);/);
   const ps = read('Power.ps1');
   assert.match(ps, /\$script:PowerTimeoutChoices = @\(0,60,120,180,300,600,900,1200,1800,2700,3600,7200,10800,18000\)/);
-  assert.match(ps, /plan = @\('windows\.power\.high'\); sleepAc = @\('windows\.power\.profile','windows\.power\.extras'\)/);
+  assert.match(ps, /plan = @\('windows\.power\.high','windows\.power\.h1t'\); sleepAc = @\('windows\.power\.profile','windows\.power\.extras'\)/);
   assert.doesNotMatch(ps, /powercfg\.exe|Invoke-PowerCfg/, 'power API only, no localised powercfg text');
 });
 
