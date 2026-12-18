@@ -7,7 +7,7 @@ const tweakIds = new Set(["windows.power.h1t", "windows.power.profile", "windows
 const appIdsAllowed = new Set(require('../DebloatApps.json').map(a => a.id));
 const actions = new Set(['system-check','debloat-list','debloat-preview','debloat-remove','startup-list','startup-disable','startup-restore','info', 'list', 'status', 'apply', 'revert', 'cache-info', 'cache-clean', 'cache-restore', 'cache-purge', 'safemode-scan', 'safemode-report', 'safemode-enable', 'safemode-disable', 'safemode-enforce', 'backup-list', 'backup-preview', 'backup-export', 'backup-restore', 'backup-restore-all',
   'display-list', 'display-max', 'display-layout', 'display-extra', 'mods-list', 'mods-import', 'mods-enable', 'mods-disable', 'mods-remove', 'res-get', 'res-set', 'res-reset',
-  'power-get', 'power-plan', 'power-timeout', 'power-reset']);
+  'power-get', 'power-plan', 'power-timeout', 'power-reset', 'restorepoint-repair', 'restorepoint-repair-undo']);
 // Extra > Energie: the offered timeouts in seconds (0 = never); Power.ps1 checks the same list.
 const powerSeconds = new Set([0, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 10800, 18000]);
 const modCategories = new Set(['graphics', 'sound', 'weapons', 'minimap', 'other']);

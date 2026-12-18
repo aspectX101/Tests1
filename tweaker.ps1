@@ -31,9 +31,13 @@ try {
         exit 0
     }
 
-    if ($Action -notin @('debloat-list','debloat-preview','debloat-remove','startup-list','startup-disable','startup-restore','system-check','info','list','status','apply','revert','cache-info','cache-clean','cache-restore','cache-purge','safemode-scan','safemode-report','safemode-enable','safemode-disable','safemode-enforce','backup-list','backup-preview','backup-export','backup-restore','backup-restore-all','mods-list','mods-import','mods-enable','mods-disable','mods-remove','res-get','res-set','res-reset')) { throw 'invalid_action' }
+    if ($Action -notin @('debloat-list','debloat-preview','debloat-remove','startup-list','startup-disable','startup-restore','system-check','info','list','status','apply','revert','cache-info','cache-clean','cache-restore','cache-purge','safemode-scan','safemode-report','safemode-enable','safemode-disable','safemode-enforce','backup-list','backup-preview','backup-export','backup-restore','backup-restore-all','mods-list','mods-import','mods-enable','mods-disable','mods-remove','res-get','res-set','res-reset','restorepoint-repair','restorepoint-repair-undo')) { throw 'invalid_action' }
     if ($Lang -notin @('de','en','it')) { throw 'invalid_language' }
     Import-Module (Join-Path $PSScriptRoot 'Tweaker.psm1') -Force -WarningAction Stop
+    if ($Action.StartsWith('restorepoint-')) {
+        Invoke-TweakerRestorePointRepair $Action | ConvertTo-Json -Depth 4 -Compress
+        exit 0
+    }
     if ($Action.StartsWith('debloat-') -or $Action.StartsWith('startup-')) {
         $result=if ($Action.StartsWith('debloat-')) {Invoke-TweakerDebloat $Action $AppIds $PreviewToken ([bool]$ConfirmDataLoss)} else {Invoke-TweakerStartup $Action $Id $PreviewToken}
         $result | ConvertTo-Json -Depth 14 -Compress
