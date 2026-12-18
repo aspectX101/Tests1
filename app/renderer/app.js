@@ -1054,7 +1054,36 @@ const HIDDEN_CATS = new Set(['gaming']);
 const NOT_APPLICABLE = new Set(['optional_component_missing', 'legacy_feature_unavailable', 'recall_policy_unavailable', 'network_adapter_missing']);
 // Windows reason of the last failure per code, so every page can show it without passing it along.
 const lastErrorDetail = new Map();
+// Disabled shadow copy services block every restore point (restore_point_service_disabled). Offer the repair once,
+// then repeat the request that failed; a batch waits for the answer instead of asking again for every tweak.
+const RP_REPAIR_TEXT = {
+  de: ['Wiederherstellungspunkte reparieren?', 'Der Windows-Dienst „Volumeschattenkopie“ ist deaktiviert (oft durch andere Tweak-Tools). Ohne ihn kann Windows keinen Wiederherstellungspunkt anlegen, deshalb wurde nichts geändert. Die App stellt „Volumeschattenkopie“ und „Microsoft-Softwareschattenkopie-Anbieter“ auf „Manuell“ (Windows-Standard), sichert vorher die alten Werte und macht danach weiter. „Alles wiederherstellen“ setzt sie zurück.', 'Reparieren', 'Repariert. Wiederherstellungspunkte funktionieren wieder.'],
+  en: ['Repair restore points?', 'The Windows service “Volume Shadow Copy” is disabled (often by other tweak tools). Without it Windows cannot create a restore point, so nothing was changed. The app sets “Volume Shadow Copy” and “Microsoft Software Shadow Copy Provider” to “Manual” (Windows default), saves the old values first and then continues. “Restore all” sets them back.', 'Repair', 'Repaired. Restore points work again.'],
+  it: ['Riparare i punti di ripristino?', 'Il servizio di Windows “Copia shadow del volume” è disattivato (spesso da altri strumenti di tweak). Senza di esso Windows non può creare un punto di ripristino, quindi non è stato modificato nulla. L’app imposta “Copia shadow del volume” e “Provider di copie shadow software Microsoft” su “Manuale” (predefinito di Windows), salva prima i valori precedenti e poi continua. “Ripristina tutto” li reimposta.', 'Ripara', 'Riparato. I punti di ripristino funzionano di nuovo.'],
+};
+let rpRepairPending = null, rpRepairDeclined = false;
+function offerRestorePointRepair() {
+  if (rpRepairDeclined) return Promise.resolve(false);
+  if (!rpRepairPending) {
+    rpRepairPending = (async () => {
+      const [title, text, go, done] = RP_REPAIR_TEXT[state.lang] || RP_REPAIR_TEXT.en;
+      if (!(await confirmDialog(title, text, go))) { rpRepairDeclined = true; return false; }
+      const res = await callOnce('restorepoint-repair');
+      if (res?.ok) { toast(done); return true; }
+      toast(errorText(res?.error, res?.detail), 'error');
+      return false;
+    })().finally(() => { rpRepairPending = null; });
+  }
+  return rpRepairPending;
+}
+
 async function call(action, id, extra = {}) {
+  const res = await callOnce(action, id, extra);
+  if (res?.error === 'restore_point_service_disabled' && !String(action).startsWith('restorepoint-') && await offerRestorePointRepair()) return callOnce(action, id, extra);
+  return res;
+}
+
+async function callOnce(action, id, extra = {}) {
   try {
     const res = await bridge.call({ action, id, lang: state.lang, ...extra });
     if (res && res.ok === false && res.error) { if (res.detail) lastErrorDetail.set(res.error, res.detail); else lastErrorDetail.delete(res.error); }
@@ -1210,6 +1239,11 @@ async function bkRestore(id, all) {
   state.bkBusy = all ? 'all' : id;
   render();
   const res = all ? await call('backup-restore-all') : await call('backup-restore', undefined, { backupId: id });
+  // Restore all also puts back the shadow copy services a restore point repair switched to "Manual".
+  if (all) {
+    const rp = await call('restorepoint-repair-undo');
+    if (!rp?.ok) toast(errorText(rp?.error, rp?.detail), 'error');
+  }
   state.bkBusy = null;
   // Teilerfolg kommt als ok:false MIT Einzelergebnissen – die immer anzeigen, nie zu einer Meldung zusammenfassen.
   if (Array.isArray(res?.results)) {

@@ -67,5 +67,37 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
     function Get-ComputerRestorePoint { [CmdletBinding()]param(); throw 'provider broken' }
     $code=$null; try {New-TweakerRestorePoint} catch {$code=$_.Exception.Message}
     Assert ($code -eq 'restore_point_not_created') 'Reading the restore points fails with a stable code too'
+    # Repair button: disabled shadow copy services go to Manual, the old values are saved, restore all puts them back.
+    $script:PerformanceStateDirectory=Join-Path ([IO.Path]::GetTempPath()) ('h1t-rp-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+    function Assert-Administrator {}
+    function Assert-CachePath($Path,$Root) {$Path}
+    $script:svc=@{VSS='Disabled';swprv='Disabled'}; $script:failSet=$null
+    function Get-RestorePointServiceStart([string]$Name) {$script:svc[$Name]}
+    function Set-RestorePointServiceStart([string]$Name,[string]$Mode) {if ($script:failSet -eq $Name -and $Mode -eq 'Manual') {throw 'Zugriff verweigert'}; $script:svc[$Name]=$Mode}
+    function Get-ComputerRestorePoint { [CmdletBinding()]param(); $script:points }
+    function Checkpoint-Computer { [CmdletBinding()]param($Description,$RestorePointType); $script:points+=[pscustomobject]@{Description=$Description;CreationTime=[DateTime]::UtcNow} }
+    $script:points=@()
+    $r=Invoke-TweakerRestorePointRepair 'restorepoint-repair'
+    Assert ($r.ok -and $script:svc.VSS -eq 'Manual' -and $script:svc.swprv -eq 'Manual' -and @($r.repaired).Count -eq 2 -and $r.restorePoint) 'Both services repaired and a restore point made'
+    Assert (Test-Path (Get-RestorePointRepairPath)) 'Old values saved'
+    $r=Invoke-TweakerRestorePointRepair 'restorepoint-repair'
+    Assert ($r.ok -and @($r.repaired).Count -eq 0) 'Second run changes nothing'
+    # Another tool disables one again: repaired again, the original value stays the saved one.
+    $script:svc.VSS='Disabled'; $null=Invoke-TweakerRestorePointRepair 'restorepoint-repair'
+    $saved=Get-Content (Get-RestorePointRepairPath) -Raw | ConvertFrom-Json
+    Assert (@($saved.services).Count -eq 2 -and @($saved.services | Where-Object before -eq 'Disabled').Count -eq 2) 'No duplicate or lost original value'
+    # Restore all: only what is still Manual goes back; a later change by the user stays.
+    $script:svc.swprv='Automatic'
+    $u=Invoke-TweakerRestorePointRepair 'restorepoint-repair-undo'
+    Assert ($u.ok -and $script:svc.VSS -eq 'Disabled' -and $script:svc.swprv -eq 'Automatic' -and @($u.restored).Count -eq 1) 'Undo restores only untouched services'
+    Assert (-not (Test-Path (Get-RestorePointRepairPath))) 'Undo removes the saved values'
+    Assert ((Invoke-TweakerRestorePointRepair 'restorepoint-repair-undo').ok) 'Undo without a repair is fine'
+    # A failed change is rolled back completely.
+    $script:svc=@{VSS='Disabled';swprv='Disabled'}; $script:failSet='swprv'
+    $code=$null; try {$null=Invoke-TweakerRestorePointRepair 'restorepoint-repair'} catch {$code=$_.Exception.Message; $detail=$_.Exception.Data['detail']}
+    Assert ($code -eq 'restore_point_repair_failed' -and $detail -eq 'Zugriff verweigert') "Failure has its own code ($code)"
+    Assert ($script:svc.VSS -eq 'Disabled' -and $script:svc.swprv -eq 'Disabled' -and -not (Test-Path (Get-RestorePointRepairPath))) 'Rollback after a failed repair'
+    $script:failSet=$null
+    Remove-Item -LiteralPath $script:PerformanceStateDirectory -Recurse -Force -ErrorAction SilentlyContinue
     Write-Output 'Checkpoint tests passed'
 }

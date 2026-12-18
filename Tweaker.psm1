@@ -177,6 +177,64 @@ function New-TweakerRestorePoint {
     throw $failure
 }
 
+# Repair button for restore_point_service_disabled: the two shadow copy services a restore point needs go from
+# "Disabled" back to "Manual" (the Windows default; they only run while a restore point is made). The previous start
+# types are saved first, "restore all" puts them back (restorepoint-repair-undo). Nothing is started permanently.
+$script:RestorePointServices = @('VSS', 'swprv')
+function Get-RestorePointServiceStart([string]$Name) {
+    $service = Get-SafeModeService $Name
+    if (-not $service.exists) { return 'Missing' }
+    return [string]$service.startMode
+}
+function Set-RestorePointServiceStart([string]$Name, [string]$Mode) { Set-Service -Name $Name -StartupType $Mode -ErrorAction Stop }
+function Get-RestorePointRepairPath { Join-Path $script:PerformanceStateDirectory 'restorepoint-repair.json' }
+
+function Invoke-TweakerRestorePointRepair([string]$Action) {
+    Assert-Administrator
+    $path = Get-RestorePointRepairPath
+    $null = Assert-CachePath $path $script:PerformanceStateDirectory
+    $saved = if ([IO.File]::Exists($path)) { Get-Content -LiteralPath $path -Raw | ConvertFrom-Json } else { $null }
+    if ($Action -eq 'restorepoint-repair-undo') {
+        $restored = @()
+        if ($saved) {
+            foreach ($entry in @($saved.services)) {
+                # Only what is still as the repair left it; a later change by the user or Windows stays.
+                if ((Get-RestorePointServiceStart $entry.name) -eq 'Manual') { Set-RestorePointServiceStart $entry.name $entry.before; $restored += $entry.name }
+            }
+            Remove-Item -LiteralPath $path -Force
+        }
+        return [pscustomobject]@{ ok = $true; restored = $restored }
+    }
+    if ($Action -ne 'restorepoint-repair') { throw 'invalid_action' }
+    $entries = [Collections.Generic.List[object]]::new()
+    if ($saved) { foreach ($entry in @($saved.services)) { $entries.Add([pscustomobject]@{ name = [string]$entry.name; before = [string]$entry.before }) } }
+    $repair = @($script:RestorePointServices | Where-Object { (Get-RestorePointServiceStart $_) -eq 'Disabled' })
+    foreach ($name in $repair) { if (-not @($entries | Where-Object { $_.name -eq $name }).Count) { $entries.Add([pscustomobject]@{ name = $name; before = 'Disabled' }) } }
+    if ($repair.Count) {
+        $null = New-Item -ItemType Directory -Path $script:PerformanceStateDirectory -Force
+        Write-AtomicJson ([pscustomobject]@{ version = 1; createdUtc = [DateTime]::UtcNow.ToString('o'); services = @($entries) }) $path
+        $done = @()
+        try {
+            foreach ($name in $repair) {
+                Set-RestorePointServiceStart $name 'Manual'
+                $done += $name
+                if ((Get-RestorePointServiceStart $name) -ne 'Manual') { throw 'start type not changed' }
+            }
+        } catch {
+            $reason = $_.Exception.Message
+            foreach ($name in $done) { try { Set-RestorePointServiceStart $name 'Disabled' } catch { } }
+            if ($saved) { Write-AtomicJson $saved $path } else { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+            $failure = [Exception]::new('restore_point_repair_failed')
+            $failure.Data['detail'] = $reason
+            throw $failure
+        }
+    }
+    # Proof that it works now: the restore point the next tweaks would need (they reuse it).
+    $script:RestorePointReady = $false
+    New-TweakerRestorePoint
+    return [pscustomobject]@{ ok = $true; repaired = $repair; restorePoint = $true }
+}
+
 function Write-AtomicJson($State, [string]$Path) {
     $temporary = Join-Path ([IO.Path]::GetDirectoryName($Path)) ([guid]::NewGuid().ToString('N').Substring(0, 8) + '.tmp')
     $created = $false

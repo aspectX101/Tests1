@@ -274,6 +274,9 @@
     if (String(action).startsWith('backup-')) return backup(action, backupId, lang);
     if (/^(mods|res)-/.test(String(action))) return modsAction(action, req, lang);
     if (String(action).startsWith('power-')) return powerAction(req, lang);
+    // Wiederherstellungspunkt-Reparatur: im Browser nur Bestätigung (Dienste sind hier nie deaktiviert).
+    if (action === 'restorepoint-repair') return { ok: true, repaired: [], restorePoint: true };
+    if (action === 'restorepoint-repair-undo') return { ok: true, restored: [] };
     if (action === 'system-check') {
       // Beispiel-PC für die Vorschau: Desktop mit SSD, WLAN-Karte, ohne eigenen DNS und ohne Xbox-App.
       // Stabilität: 2 Grafiktreiber-Resets und 1 plötzliches Ausgehen in 30 Tagen, damit die Config-Prüfung sichtbar wird.
