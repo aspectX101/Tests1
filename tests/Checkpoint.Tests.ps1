@@ -4,6 +4,8 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
 & (Get-Module Tweaker) {
     function Assert($Condition,[string]$Message) {if (-not $Condition) {throw $Message}}
     $script:points=@(); $script:created=0; $script:failCreate=$false; $script:invisible=$false; $script:frequency=$false
+    # System protection simulated (the real check reads the registry of the test machine).
+    $script:protection='On'; function Get-RestorePointProtection { $script:protection }
     function Get-ComputerRestorePoint { [CmdletBinding()]param(); $script:points }
     function Checkpoint-Computer {
         [CmdletBinding()]param($Description,$RestorePointType)
@@ -98,6 +100,29 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
     Assert ($code -eq 'restore_point_repair_failed' -and $detail -eq 'Zugriff verweigert') "Failure has its own code ($code)"
     Assert ($script:svc.VSS -eq 'Disabled' -and $script:svc.swprv -eq 'Disabled' -and -not (Test-Path (Get-RestorePointRepairPath))) 'Rollback after a failed repair'
     $script:failSet=$null
+    # System protection off (Windows also answers "service disabled"): repairable code, repair turns it on.
+    $script:protection='Off'; $script:RestorePointReady=$false; $script:points=@()
+    function Checkpoint-Computer { [CmdletBinding()]param($Description,$RestorePointType); if ($script:protection -ne 'On') {throw 'Der Dienst kann nicht gestartet werden'}; $script:points+=[pscustomobject]@{Description=$Description;CreationTime=[DateTime]::UtcNow} }
+    function Test-RestorePointServiceDisabled { $false }
+    $code=$null; try {New-TweakerRestorePoint} catch {$code=$_.Exception.Message}
+    Assert ($code -eq 'restore_point_service_disabled') "Protection off is offered for repair ($code)"
+    $script:enabled=0; function Enable-RestorePointProtection { $script:enabled++; $script:protection='On' }
+    $script:svc=@{VSS='Manual';swprv='Manual'}; $script:points=@()
+    $r=Invoke-TweakerRestorePointRepair 'restorepoint-repair'
+    Assert ($r.ok -and $script:enabled -eq 1 -and @($r.repaired) -contains 'SystemRestore' -and $r.restorePoint) 'Repair turns system protection on and proves it'
+    $null=Invoke-TweakerRestorePointRepair 'restorepoint-repair-undo'
+    Assert ($script:protection -eq 'On') 'Restore all keeps protection on (turning it off would delete the restore points)'
+    # Protection that stays off after the attempt: repair failed, not a false success.
+    $script:protection='Off'; function Enable-RestorePointProtection { }
+    $code=$null; try {$null=Invoke-TweakerRestorePointRepair 'restorepoint-repair'} catch {$code=$_.Exception.Message}
+    Assert ($code -eq 'restore_point_repair_failed') "Protection still off is a failed repair ($code)"
+    # Blocked by group policy: own code, the app does not try to repair it.
+    $script:protection='Policy'; $script:RestorePointReady=$false; $script:points=@()
+    $code=$null; try {New-TweakerRestorePoint} catch {$code=$_.Exception.Message}
+    Assert ($code -eq 'restore_point_policy_disabled') "Policy block has its own code ($code)"
+    $code=$null; try {$null=Invoke-TweakerRestorePointRepair 'restorepoint-repair'} catch {$code=$_.Exception.Message}
+    Assert ($code -eq 'restore_point_policy_disabled') 'Repair refuses a policy block'
+    $script:protection='On'
     Remove-Item -LiteralPath $script:PerformanceStateDirectory -Recurse -Force -ErrorAction SilentlyContinue
     Write-Output 'Checkpoint tests passed'
 }

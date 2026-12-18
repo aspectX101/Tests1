@@ -134,18 +134,42 @@ function Test-RecentRestorePoint($Points, [DateTime]$Now, [switch]$TweakerOnly) 
 
 # True when the shadow copy services a restore point needs are switched off (other tweak tools often do this):
 # Windows then answers "the service cannot be started because it is disabled" (ERROR_SERVICE_DISABLED, 1058).
-function Test-RestorePointServiceDisabled([Exception]$Exception) {
+function Test-RestorePointServiceDisabled($Exception) {
     for ($e = $Exception; $e; $e = $e.InnerException) {
         if ($e.HResult -eq -2147023828 -or ($e -is [ComponentModel.Win32Exception] -and $e.NativeErrorCode -eq 1058)) { return $true }
     }
     try { return @(Get-Service -Name 'VSS','swprv' -ErrorAction Stop | Where-Object { [string]$_.StartType -eq 'Disabled' }).Count -gt 0 } catch { return $false }
 }
+# System protection: 'Policy' (blocked by group policy), 'Off' (turned off, e.g. by another tweak tool), 'On' or
+# 'Unknown'. With protection off Windows answers the same "service disabled" error (1058) as with VSS disabled.
+function Get-RestorePointProtection {
+    try {
+        $policy = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore')
+        if ($policy) { try { if ($policy.GetValue('DisableSR') -eq 1) { return 'Policy' } } finally { $policy.Dispose() } }
+        $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore')
+        if (-not $key) { return 'Unknown' }
+        try { $interval = $key.GetValue('RPSessionInterval') } finally { $key.Dispose() }
+        if ($null -eq $interval) { return 'Unknown' }
+        if ([int]$interval -eq 0) { return 'Off' }
+        return 'On'
+    } catch { return 'Unknown' }
+}
+function Enable-RestorePointProtection { Enable-ComputerRestore -Drive ($env:SystemDrive + '\') -ErrorAction Stop }
+# Why no restore point is possible, as a code the UI can act on: the policy block cannot be repaired by the app,
+# protection off or disabled shadow copy services can (restorepoint-repair). $null = another reason.
+function Get-RestorePointBlock([Exception]$Exception) {
+    $protection = Get-RestorePointProtection
+    if ($protection -eq 'Policy') { return 'restore_point_policy_disabled' }
+    if ($protection -eq 'Off' -or (Test-RestorePointServiceDisabled $Exception)) { return 'restore_point_service_disabled' }
+    return $null
+}
 # Runs a Windows restore point call; any Windows failure becomes a stable code, the Windows text goes to the detail.
 function Invoke-RestorePointCall([scriptblock]$Call) {
     try { & $Call } catch {
         $message = $_.Exception.Message
-        if ($message -in @('restore_point_not_created', 'restore_point_service_disabled')) { throw }
-        $code = if (Test-RestorePointServiceDisabled $_.Exception) { 'restore_point_service_disabled' } else { 'restore_point_not_created' }
+        if ($message -in @('restore_point_not_created', 'restore_point_service_disabled', 'restore_point_policy_disabled')) { throw }
+        $code = Get-RestorePointBlock $_.Exception
+        if (-not $code) { $code = 'restore_point_not_created' }
         $failure = [Exception]::new($code)
         $failure.Data['detail'] = $message.Substring(0, [Math]::Min(400, $message.Length))
         throw $failure
@@ -172,14 +196,16 @@ function New-TweakerRestorePoint {
     # Any other failure stays fail-closed.
     $frequencyLimit = @($warnings | Where-Object { "$_" -match 'SystemRestorePointCreationFrequency|1440' }).Count -gt 0
     if ($frequencyLimit -and (Test-RecentRestorePoint $points $now)) { $script:RestorePointReady = $true; return }
-    $failure = [Exception]::new('restore_point_not_created')
+    $code = if ($frequencyLimit) { $null } else { Get-RestorePointBlock $null }
+    $failure = [Exception]::new($(if ($code) { $code } else { 'restore_point_not_created' }))
     if ($warnings) { $failure.Data['detail'] = [string]$warnings[0] }
     throw $failure
 }
 
 # Repair button for restore_point_service_disabled: the two shadow copy services a restore point needs go from
-# "Disabled" back to "Manual" (the Windows default; they only run while a restore point is made). The previous start
-# types are saved first, "restore all" puts them back (restorepoint-repair-undo). Nothing is started permanently.
+# "Disabled" back to "Manual" (the Windows default; they only run while a restore point is made) and system protection
+# is turned on for the system drive when it is off. The previous service start types are saved first, "restore all"
+# puts them back (restorepoint-repair-undo). Nothing is started permanently.
 $script:RestorePointServices = @('VSS', 'swprv')
 function Get-RestorePointServiceStart([string]$Name) {
     $service = Get-SafeModeService $Name
@@ -206,6 +232,8 @@ function Invoke-TweakerRestorePointRepair([string]$Action) {
         return [pscustomobject]@{ ok = $true; restored = $restored }
     }
     if ($Action -ne 'restorepoint-repair') { throw 'invalid_action' }
+    $protection = Get-RestorePointProtection
+    if ($protection -eq 'Policy') { throw 'restore_point_policy_disabled' }
     $entries = [Collections.Generic.List[object]]::new()
     if ($saved) { foreach ($entry in @($saved.services)) { $entries.Add([pscustomobject]@{ name = [string]$entry.name; before = [string]$entry.before }) } }
     $repair = @($script:RestorePointServices | Where-Object { (Get-RestorePointServiceStart $_) -eq 'Disabled' })
@@ -228,6 +256,18 @@ function Invoke-TweakerRestorePointRepair([string]$Action) {
             $failure.Data['detail'] = $reason
             throw $failure
         }
+    }
+    # System protection for the system drive. "Restore all" leaves it on: turning it off would delete every restore point.
+    if ($protection -eq 'Off') {
+        try {
+            Enable-RestorePointProtection
+            if ((Get-RestorePointProtection) -eq 'Off') { throw 'system protection still off' }
+        } catch {
+            $failure = [Exception]::new('restore_point_repair_failed')
+            $failure.Data['detail'] = $_.Exception.Message
+            throw $failure
+        }
+        $repair += 'SystemRestore'
     }
     # Proof that it works now: the restore point the next tweaks would need (they reuse it).
     $script:RestorePointReady = $false
