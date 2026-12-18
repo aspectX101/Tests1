@@ -75,11 +75,18 @@ function Get-TweakerSystemCheck {
         if (-not $main) { return $null }
         [int]((Get-Date) - [datetime]$main.DriverDate).TotalDays
     }
+    # FiveM installed: the cfx protocol handler or the default folder (same places the FiveM tweaks look).
+    # Without FiveM the configs leave out the FiveM-only tweaks.
+    $fivem = Get-SystemCheckFact {
+        $command = [string](Get-ItemProperty -Path 'HKCU:\Software\Classes\fivem\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
+        $found = [regex]::Match($command, '^\s*"?([A-Za-z]:\\[^"]*?\\FiveM\.exe)', 'IgnoreCase')
+        ($found.Success -and [IO.File]::Exists($found.Groups[1].Value)) -or [IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'FiveM\FiveM.exe'))
+    }
     # Riot Vanguard and FACEIT need memory integrity (HVCI) on.
     $antiCheatHvci = Get-SystemCheckFact { @(Get-Service -Name 'vgc','vgk','FACEIT','FACEITService' -ErrorAction SilentlyContinue).Count -gt 0 }
     [pscustomobject]@{ ok = $true; facts = [pscustomobject]@{
         laptop = $laptop; cpu = $cpu; gpu = $gpu; ramGB = $ramGB; systemDisk = $systemDisk
         wifi = $wifi; ethernetUp = $ethernetUp; customDns = $customDns; xboxApp = $xboxApp; build = $build
         gpuResets = $gpuResets; unexpectedShutdowns = $unexpectedShutdowns; hardwareErrors = $hardwareErrors
-        gpuDriverAgeDays = $gpuDriverAgeDays; antiCheatHvci = $antiCheatHvci } }
+        gpuDriverAgeDays = $gpuDriverAgeDays; antiCheatHvci = $antiCheatHvci; fivem = $fivem } }
 }

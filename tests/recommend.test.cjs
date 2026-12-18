@@ -68,3 +68,17 @@ test('every catalog tweak outside the rules is a service, debloat, accessibility
   const rest = catalog.filter((t) => !covered.has(t.id)).map((t) => t.id);
   assert.ok(rest.every((id) => /^windows\.service\.|^debloat\.|activity|ducking|filterkeys|stickykeys|togglekeys|mousekeys|hvci/.test(id)), rest.join(' '));
 });
+test('without FiveM installed the FiveM-only tweaks are left out with their reason; general tweaks stay', () => {
+  const gaming = {...desktop, gpu: ['AMD Radeon 780M Graphics', 'NVIDIA GeForce RTX 4060 Laptop GPU']};
+  const withFiveM = recommendTweaks({...gaming, fivem: true}, catalog);
+  const without = recommendTweaks({...gaming, fivem: false}, catalog);
+  for (const id of ['hitreg.qos.fivem', 'gaming.gpu.fivem']) {
+    assert.ok(ids(withFiveM).includes(id), `with FiveM: ${id}`);
+    assert.ok(!ids(without).includes(id), `without FiveM: ${id}`);
+    assert.equal(without.skips.find((s) => s.id === id).reason, 'no_fivem');
+  }
+  // Unknown (check failed): the normal rules apply.
+  assert.ok(ids(recommendTweaks({...gaming, fivem: null}, catalog)).includes('hitreg.qos.fivem'));
+  assert.deepEqual(ids(without), ids(withFiveM).filter((id) => !['hitreg.qos.fivem', 'gaming.gpu.fivem'].includes(id)));
+  for (const lang of ['de', 'en', 'it']) assert.ok(TEXT[lang].reasons.no_fivem, lang);
+});

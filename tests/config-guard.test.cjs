@@ -72,6 +72,7 @@ test('Windows PowerShell: the system check reads the stability facts from the ev
   for (const k of ['gpuResets', 'unexpectedShutdowns', 'hardwareErrors']) assert.ok(r.facts[k] === null || Number.isInteger(r.facts[k]), `${k}=${r.facts[k]}`);
   assert.ok(r.facts.gpuDriverAgeDays === null || Number.isInteger(r.facts.gpuDriverAgeDays));
   assert.ok(r.facts.antiCheatHvci === null || typeof r.facts.antiCheatHvci === 'boolean');
+  assert.ok(r.facts.fivem === null || typeof r.facts.fivem === 'boolean', 'fivem fact');
 });
 
 test('the H1T plan replaces High performance in one run, unless the plan itself is left out', () => {
@@ -85,4 +86,13 @@ test('the H1T plan replaces High performance in one run, unless the plan itself 
   const laptop = guard({ ...healthy, laptop: true }, both).skipped.map((s) => [s.tweak.id, s.reasons[0].key]);
   assert.deepEqual(laptop, [['windows.power.h1t', 'laptop']]);
   for (const lang of ['de', 'en', 'it']) assert.ok(TEXT[lang].reasons.h1t_plan(), lang);
+});
+
+test('without FiveM installed the FiveM-only tweaks are left out of configs; unknown keeps them', () => {
+  const list = ['fivem.priority.high', 'hitreg.fivem.priority', 'hitreg.qos.fivem', 'gaming.gpu.fivem', 'windows.menu.instant'].map(tw);
+  const skipped = (facts) => guard(facts, list).skipped.map((s) => s.tweak.id + ':' + s.reasons[0].key).sort();
+  assert.deepEqual(skipped({ ...healthy, fivem: false }), ['fivem.priority.high:no_fivem', 'gaming.gpu.fivem:no_fivem', 'hitreg.fivem.priority:no_fivem', 'hitreg.qos.fivem:no_fivem']);
+  assert.deepEqual(skipped({ ...healthy, fivem: true }), []);
+  assert.deepEqual(skipped({ ...healthy, fivem: null }), []);
+  for (const lang of ['de', 'en', 'it']) assert.ok(TEXT[lang].reasons.no_fivem(), lang);
 });

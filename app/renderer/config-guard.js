@@ -22,6 +22,8 @@
     ['hybrid_cpu', (f) => hybrid(cpuName(f)), ['windows.cpu.unpark'], () => 0],
     ['old_driver', (f) => Number.isFinite(f.gpuDriverAgeDays) && f.gpuDriverAgeDays > 540, ['gaming.gpu.hags'], (f) => Math.floor(f.gpuDriverAgeDays / 30)],
     ['anticheat_hvci', (f) => f.antiCheatHvci === true, ['gaming.hvci.off'], () => 0],
+    // Without FiveM these tweaks have nothing to act on.
+    ['no_fivem', (f) => f.fivem === false, ['fivem.priority.high', 'hitreg.fivem.priority', 'hitreg.qos.fivem', 'gaming.gpu.fivem'], () => 0],
   ];
 
   // The H1T plan replaces the plan switch "High performance": when both would run, only the plan is applied.
@@ -58,6 +60,7 @@
         hybrid_cpu: () => 'CPU mit Leistungs- und Effizienzkernen: Windows verteilt die Last selbst, Entparken kann schaden.',
         old_driver: (n) => `Der Grafiktreiber ist über ${n} Monate alt. Hardware-GPU-Scheduling braucht einen aktuellen Treiber.`,
         anticheat_hvci: () => 'Riot Vanguard oder FACEIT ist installiert und braucht die Speicherintegrität.',
+        no_fivem: () => 'FiveM ist nicht installiert: Dieser Tweak wirkt nur in FiveM.',
         h1t_plan: () => 'Wird durch den H1T.CC Gaming-Energieplan ersetzt, der hier mit angewendet wird.',
       },
     },
@@ -74,6 +77,7 @@
         hybrid_cpu: () => 'CPU with performance and efficiency cores: Windows balances the load itself, unparking can hurt.',
         old_driver: (n) => `The graphics driver is over ${n} months old. Hardware GPU scheduling needs a current driver.`,
         anticheat_hvci: () => 'Riot Vanguard or FACEIT is installed and needs memory integrity.',
+        no_fivem: () => 'FiveM is not installed: this tweak only works in FiveM.',
         h1t_plan: () => 'Replaced by the H1T.CC gaming power plan, which is applied in the same run.',
       },
     },
@@ -90,6 +94,7 @@
         hybrid_cpu: () => 'CPU con core ad alte prestazioni ed efficienti: Windows distribuisce il carico da solo, sbloccare i core può nuocere.',
         old_driver: (n) => `Il driver grafico ha più di ${n} mesi. La pianificazione GPU hardware richiede un driver aggiornato.`,
         anticheat_hvci: () => 'Riot Vanguard o FACEIT è installato e richiede l’integrità della memoria.',
+        no_fivem: () => 'FiveM non è installato: questo tweak funziona solo in FiveM.',
         h1t_plan: () => 'Sostituito dal piano energetico H1T.CC Gaming, applicato nello stesso passaggio.',
       },
     },

@@ -94,6 +94,8 @@
     ['windows.sync.off', () => ['skip', 'your_choice']],
     ['windows.explorer.defaults', () => ['skip', 'your_choice']],
   ];
+  // Tweaks that only act on FiveM: without FiveM installed they are left out, whatever their own rule says.
+  const FIVEM_ONLY = new Set(['hitreg.qos.fivem', 'gaming.gpu.fivem', 'hitreg.fivem.priority', 'fivem.priority.high']);
   function recommendTweaks(facts, tweaks) {
     const f = facts || {};
     const byId = new Map((tweaks || []).map((tw) => [tw.id, tw]));
@@ -101,7 +103,7 @@
     for (const [id, rule] of RULES) {
       const tw = byId.get(id);
       if (!tw) continue;
-      const [kind, reason] = rule(f);
+      const [kind, reason] = FIVEM_ONLY.has(id) && f.fivem === false ? ['skip', 'no_fivem'] : rule(f);
       if (kind === 'pick' && tw.available !== false) picks.push({ id, reason, tweak: tw });
       else skips.push({ id, reason: kind === 'pick' ? 'unavailable' : reason, tweak: tw });
     }
@@ -172,7 +174,7 @@
       foreground_games: 'Das aktive Spiel bekommt bei der CPU-Zeit Vorrang vor Hintergrundprogrammen.', mmcss_on: 'Stellt sicher, dass der Windows-Dienst für Audio- und Spiel-Prioritäten läuft.',
       exclusive_fullscreen: 'Exklusiver Vollbildmodus läuft wieder direkt – weniger Eingabeverzögerung in DirectX-Spielen.', desktop_no_pen: 'Desktop ohne Stift: der Ink-Arbeitsbereich wird nicht gebraucht.',
       tcp_tidy: 'Schlankere TCP-Pakete und schneller freigegebene Verbindungen für Downloads und Serverlisten.', llmnr_safety: 'Weniger Rundrufe im Netz und mehr Sicherheit in fremden WLANs.',
-      fivem_qos: 'FiveM-Pakete gehen vor Downloads und Streams durch.', smooth_frametimes: 'Gleichmäßigere Frame-Zeiten und Netzwerk-Ticks in FiveM.',
+      fivem_qos: 'FiveM-Pakete gehen vor Downloads und Streams durch.', no_fivem: 'FiveM ist nicht installiert – wirkt nur in FiveM.', smooth_frametimes: 'Gleichmäßigere Frame-Zeiten und Netzwerk-Ticks in FiveM.',
       nic_latency: 'Desktop: Netzwerkpakete werden sofort verarbeitet statt gesammelt.', input_wake: 'Desktop: Maus, Tastatur und Netzwerkkarte schlafen nie ein – direktere Eingaben.',
       mpo_fix: 'Verhindert auf vielen Grafikkarten Flackern und Ruckler in randlosen Fenstern.', hags_gpu: 'Aktuelle Grafikkarte erkannt: sie plant ihre Arbeit selbst, weniger CPU-Last.',
       mouse_defaults: 'Stellt normales Mausverhalten sicher: kein Springen, keine Spur, kein Festhalten, Zeiger bleibt sichtbar.', no_lost_keys: 'Keine verlorenen Tastendrücke, wenn das System kurz ausgelastet ist.',
@@ -192,7 +194,7 @@
       foreground_games: 'The active game gets CPU time ahead of background programs.', mmcss_on: 'Makes sure the Windows service for audio and game priorities is running.',
       exclusive_fullscreen: 'Exclusive fullscreen runs directly again – less input delay in DirectX games.', desktop_no_pen: 'Desktop without a pen: the Ink workspace is not needed.',
       tcp_tidy: 'Leaner TCP packets and faster released connections for downloads and server lists.', llmnr_safety: 'Fewer broadcasts on the network and more safety on public Wi-Fi.',
-      fivem_qos: 'FiveM packets go ahead of downloads and streams.', smooth_frametimes: 'Smoother frame times and network ticks in FiveM.',
+      fivem_qos: 'FiveM packets go ahead of downloads and streams.', no_fivem: 'FiveM is not installed – only works in FiveM.', smooth_frametimes: 'Smoother frame times and network ticks in FiveM.',
       nic_latency: 'Desktop: network packets are processed immediately instead of batched.', input_wake: 'Desktop: mouse, keyboard and network card never fall asleep – more direct input.',
       mpo_fix: 'Prevents flicker and stutter in borderless windows on many graphics cards.', hags_gpu: 'Current graphics card found: it schedules its own work, less CPU load.',
       mouse_defaults: 'Makes sure the mouse behaves normally: no snapping, no trails, no click lock, pointer stays visible.', no_lost_keys: 'No lost key presses when the system is briefly busy.',
@@ -212,7 +214,7 @@
       foreground_games: 'Il gioco attivo ha la precedenza sul tempo CPU rispetto ai programmi in background.', mmcss_on: 'Garantisce che il servizio di Windows per le priorità audio e di gioco sia attivo.',
       exclusive_fullscreen: 'Lo schermo intero esclusivo torna diretto – meno ritardo di input nei giochi DirectX.', desktop_no_pen: 'Desktop senza penna: l’area di lavoro Ink non serve.',
       tcp_tidy: 'Pacchetti TCP più snelli e connessioni liberate prima per download ed elenchi server.', llmnr_safety: 'Meno broadcast in rete e più sicurezza sulle reti Wi-Fi pubbliche.',
-      fivem_qos: 'I pacchetti FiveM passano prima di download e streaming.', smooth_frametimes: 'Tempi dei frame e tick di rete più regolari in FiveM.',
+      fivem_qos: 'I pacchetti FiveM passano prima di download e streaming.', no_fivem: 'FiveM non è installato – funziona solo in FiveM.', smooth_frametimes: 'Tempi dei frame e tick di rete più regolari in FiveM.',
       nic_latency: 'Desktop: i pacchetti di rete vengono elaborati subito invece che raggruppati.', input_wake: 'Desktop: mouse, tastiera e scheda di rete non vanno mai in sospensione – input più diretto.',
       mpo_fix: 'Evita sfarfallii e scatti nelle finestre senza bordi su molte schede grafiche.', hags_gpu: 'Scheda grafica recente trovata: pianifica da sola il proprio lavoro, meno carico sulla CPU.',
       mouse_defaults: 'Garantisce un comportamento normale del mouse: nessuno scatto, nessuna scia, nessun blocco del clic, puntatore sempre visibile.', no_lost_keys: 'Nessun tasto perso quando il sistema è brevemente sotto carico.',
