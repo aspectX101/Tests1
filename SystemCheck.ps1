@@ -78,7 +78,9 @@ function Get-TweakerSystemCheck {
     # FiveM installed: the cfx protocol handler or the default folder (same places the FiveM tweaks look).
     # Without FiveM the configs leave out the FiveM-only tweaks.
     $fivem = Get-SystemCheckFact {
-        $command = [string](Get-ItemProperty -Path 'HKCU:\Software\Classes\fivem\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
+        # Registry API instead of Get-ItemProperty: a missing key must read as "no handler", also under StrictMode.
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Classes\fivem\shell\open\command')
+        $command = if ($key) { try { [string]$key.GetValue('') } finally { $key.Dispose() } } else { '' }
         $found = [regex]::Match($command, '^\s*"?([A-Za-z]:\\[^"]*?\\FiveM\.exe)', 'IgnoreCase')
         ($found.Success -and [IO.File]::Exists($found.Groups[1].Value)) -or [IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'FiveM\FiveM.exe'))
     }

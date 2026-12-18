@@ -72,7 +72,7 @@ test('Windows PowerShell: the system check reads the stability facts from the ev
   for (const k of ['gpuResets', 'unexpectedShutdowns', 'hardwareErrors']) assert.ok(r.facts[k] === null || Number.isInteger(r.facts[k]), `${k}=${r.facts[k]}`);
   assert.ok(r.facts.gpuDriverAgeDays === null || Number.isInteger(r.facts.gpuDriverAgeDays));
   assert.ok(r.facts.antiCheatHvci === null || typeof r.facts.antiCheatHvci === 'boolean');
-  assert.ok(r.facts.fivem === null || typeof r.facts.fivem === 'boolean', 'fivem fact');
+  assert.equal(typeof r.facts.fivem, 'boolean', 'fivem fact must be known (false without FiveM)');
 });
 
 test('the H1T plan replaces High performance in one run, unless the plan itself is left out', () => {
