@@ -53,5 +53,19 @@ Import-Module (Join-Path $PSScriptRoot '../Tweaker.psm1') -Force
     $script:points=@(); $script:failCreate=$false; $script:invisible=$true; $failed=$false; $script:RestorePointReady=$false
     try {New-TweakerRestorePoint} catch {$failed=$_.Exception.Message -eq 'restore_point_not_created'}
     Assert $failed 'Creation must be verified in Windows provider'
+    # Shadow copy service disabled (seen on a user's laptop): a stable code instead of the raw Windows text.
+    $script:invisible=$false; $script:RestorePointReady=$false; $script:points=@()
+    function Checkpoint-Computer { [CmdletBinding()]param($Description,$RestorePointType); throw [ComponentModel.Win32Exception]::new(1058) }
+    $code=$null; try {New-TweakerRestorePoint} catch {$code=$_.Exception.Message; $detail=$_.Exception.Data['detail']}
+    Assert ($code -eq 'restore_point_service_disabled' -and $detail) "Disabled shadow copy service is reported as its own code ($code)"
+    # Any other Windows failure: the general code, never the localized Windows text.
+    function Checkpoint-Computer { [CmdletBinding()]param($Description,$RestorePointType); throw 'Systemschutz ist deaktiviert.' }
+    function Test-RestorePointServiceDisabled { $false }
+    $code=$null; try {New-TweakerRestorePoint} catch {$code=$_.Exception.Message; $detail=$_.Exception.Data['detail']}
+    Assert ($code -eq 'restore_point_not_created' -and $detail -eq 'Systemschutz ist deaktiviert.') "Other failures keep the general code with the Windows text as detail ($code)"
+    $script:RestorePointReady=$false
+    function Get-ComputerRestorePoint { [CmdletBinding()]param(); throw 'provider broken' }
+    $code=$null; try {New-TweakerRestorePoint} catch {$code=$_.Exception.Message}
+    Assert ($code -eq 'restore_point_not_created') 'Reading the restore points fails with a stable code too'
     Write-Output 'Checkpoint tests passed'
 }

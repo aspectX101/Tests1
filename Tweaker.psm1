@@ -132,19 +132,40 @@ function Test-RecentRestorePoint($Points, [DateTime]$Now, [switch]$TweakerOnly) 
     return $false
 }
 
+# True when the shadow copy services a restore point needs are switched off (other tweak tools often do this):
+# Windows then answers "the service cannot be started because it is disabled" (ERROR_SERVICE_DISABLED, 1058).
+function Test-RestorePointServiceDisabled([Exception]$Exception) {
+    for ($e = $Exception; $e; $e = $e.InnerException) {
+        if ($e.HResult -eq -2147023828 -or ($e -is [ComponentModel.Win32Exception] -and $e.NativeErrorCode -eq 1058)) { return $true }
+    }
+    try { return @(Get-Service -Name 'VSS','swprv' -ErrorAction Stop | Where-Object { [string]$_.StartType -eq 'Disabled' }).Count -gt 0 } catch { return $false }
+}
+# Runs a Windows restore point call; any Windows failure becomes a stable code, the Windows text goes to the detail.
+function Invoke-RestorePointCall([scriptblock]$Call) {
+    try { & $Call } catch {
+        $message = $_.Exception.Message
+        if ($message -in @('restore_point_not_created', 'restore_point_service_disabled')) { throw }
+        $code = if (Test-RestorePointServiceDisabled $_.Exception) { 'restore_point_service_disabled' } else { 'restore_point_not_created' }
+        $failure = [Exception]::new($code)
+        $failure.Data['detail'] = $message.Substring(0, [Math]::Min(400, $message.Length))
+        throw $failure
+    }
+}
+
 function New-TweakerRestorePoint {
     # Reuse only a verified, recent Tweaker checkpoint. Windows normally limits
     # checkpoint creation to one per day; never change its frequency registry key.
     $now = [DateTime]::UtcNow
     # Checked once per backend process (a batch asked Windows for its restore points before every change).
     if ($script:RestorePointReady) { return }
-    if (Test-RecentRestorePoint @(Get-ComputerRestorePoint -ErrorAction Stop) $now -TweakerOnly) { $script:RestorePointReady = $true; return }
+    if (Test-RecentRestorePoint @(Invoke-RestorePointCall { Get-ComputerRestorePoint -ErrorAction Stop }) $now -TweakerOnly) { $script:RestorePointReady = $true; return }
     $description = 'Tweaker-' + [guid]::NewGuid().ToString('N')
     # The frequency warning must not reach stdout (the backend answers with exactly one JSON object), so it is
     # collected instead of printed.
     $warnings = $null
-    Checkpoint-Computer -Description $description -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue -WarningVariable warnings -ErrorAction Stop
-    $points = @(Get-ComputerRestorePoint -ErrorAction Stop)
+    Invoke-RestorePointCall { Checkpoint-Computer -Description $description -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue -WarningVariable script:restoreWarnings -ErrorAction Stop }
+    $warnings = $script:restoreWarnings
+    $points = @(Invoke-RestorePointCall { Get-ComputerRestorePoint -ErrorAction Stop })
     if ($points | Where-Object { $_.Description -eq $description }) { $script:RestorePointReady = $true; return }
     # Windows declined because a restore point (from Windows or another program) was made in the last 24 h:
     # that point already precedes this change, so use it instead of blocking every tweak for a day.
