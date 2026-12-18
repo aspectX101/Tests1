@@ -733,6 +733,23 @@ function backupHead() {
     </div>`;
 }
 
+// Clean progress bar while the update downloads (0–100 %); only shown during the download.
+function updateBar() {
+  const u = state.update || {};
+  if (u.status !== 'downloading') return '';
+  const p = Math.max(0, Math.min(100, Math.round(u.percent ?? 0)));
+  // Width is set by paintUpdateBar (CSP forbids inline style attributes).
+  return `<div class="up-bar" id="up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(t().updates)}"><i></i></div>`;
+}
+function paintUpdateBar() {
+  const bar = $('#up-bar');
+  if (!bar) return false;
+  const p = Math.max(0, Math.min(100, Math.round(state.update?.percent ?? 0)));
+  bar.setAttribute('aria-valuenow', p);
+  bar.firstElementChild.style.width = `${p}%`;
+  return true;
+}
+
 function updateText() {
   const u = state.update || {};
   const st = t().upStatus;
@@ -865,7 +882,7 @@ function renderSettings() {
     ${card('account', s.account, esc(s.accountDesc), `<div class="set-actions"><button class="pill dark" data-go="account">${esc(s.details)}</button></div>`)}
     ${card('support', s.support, esc(s.supportDesc), `<div class="set-actions"><button class="pill dark" id="set-support">${esc(s.open)}</button><button class="pill dark" id="set-report">${esc(s.report)}</button></div>`)}
     ${card('sys', s.sys, '', `${row(s.cpu, info.cpu)}${row(s.gpu, info.gpu)}${row(s.ram, info.ramGB ? `${info.ramGB} GB` : '')}${row(s.os, info.os)}`)}
-    ${card('update', t().updates, `${esc(PRODUCT_VERSION)} · ${esc(updateText())}`, `<div class="set-actions">${upBtn}</div>`)}
+    ${card('update', t().updates, `<span id="up-text">${esc(PRODUCT_VERSION)} · ${esc(updateText())}</span>`, `${updateBar()}<div class="set-actions">${upBtn}</div>`)}
     ${card('spotify', s.spotify, esc(s.spotifyDesc), `<div class="set-row"><span>${esc(s.spotifyShow)}</span><label class="switch"><input type="checkbox" id="set-spotify" ${spotifyOn ? 'checked' : ''} aria-label="${esc(s.spotifyShow)}"><span></span></label></div><div class="set-actions"><button class="pill dark" id="set-spotify-open">${esc(s.spotifyOpen)}</button></div>`)}
     ${card('boot', s.boot, esc(s.bootDesc), `<div class="set-row"><span>${esc(s.bootSound)}</span><label class="switch"><input type="checkbox" id="set-bootsound" ${bootSound ? 'checked' : ''} aria-label="${esc(s.bootSound)}"><span></span></label></div>`)}
     ${card('design', s.design, esc(s.designDesc), `<div class="seg">${offeredThemes().map((k) => `<button data-theme="${k}" class="${themeName() === k ? 'active' : ''}">${esc(s[k === 'winter' ? 'winterTheme' : k])}</button>`).join('')}</div>`)}
@@ -907,6 +924,7 @@ function render() {
   else html += renderCategory(r.cat, r.parent);
   const content = $('#content');
   content.innerHTML = html;
+  paintUpdateBar();
   mountDisplays();
   // Seitenwechsel: Inhalte gestaffelt hereingleiten lassen (nicht bei jedem Neuzeichnen, z. B. Schalter)
   if (state.enter) {
@@ -1656,7 +1674,14 @@ bridge.lastSafeMode().then(onSafeMode);
 
 function onUpdate(st) {
   if (!st) return;
+  const was = state.update?.status;
   state.update = st;
+  // Download progress: only text and bar change in place. A full render per percent replayed the card animations
+  // up to 100 times per download, which made the settings page flicker.
+  if (st.status === 'downloading' && was === 'downloading' && paintUpdateBar()) {
+    $('#up-text').textContent = `${PRODUCT_VERSION} · ${updateText()}`;
+    return;
+  }
   // Nur neu zeichnen, wenn es sichtbar ist – sonst würde der Download-Fortschritt ständig die Seite neu bauen.
   if (st.status === 'ready' || st.status === 'error' || state.route.page === 'settings') render();
 }

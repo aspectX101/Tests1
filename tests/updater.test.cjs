@@ -154,3 +154,11 @@ test('Windows: swap keeps the running version as the way back, and the rollback 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('update progress is drawn in place with a progress bar, not by re-rendering the page per percent', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../app/renderer/app.js'), 'utf8');
+  const on = src.slice(src.indexOf('function onUpdate('), src.indexOf('bridge.onUpdate(onUpdate)'));
+  assert.match(on, /st\.status === 'downloading' && was === 'downloading' && paintUpdateBar\(\)[\s\S]*?return;/);
+  assert.match(src, /role="progressbar"/);
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../app/renderer/ui.css'), 'utf8'), /prefers-reduced-motion[^}]*\.up-bar > i/);
+});
